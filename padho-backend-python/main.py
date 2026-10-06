@@ -1,0 +1,178 @@
+"""
+Padho Aur Shikho India — Backend Entrypoint
+
+MIDDLEWARE ORDER (outermost to innermost):
+  BodySizeLimitMiddleware  →  SecurityHeadersMiddleware  →  CORSMiddleware  →  Routes
+
+In FastAPI/Starlette, middleware added LAST is outermost (runs first on request,
+last on response). So we add CORSMiddleware LAST so it is outermost and handles
+OPTIONS preflight before any other middleware can reject it.
+
+SECURITY MEASURES:
+- CORS restricted to whitelisted origins (from CORS_ORIGINS env)
+- Security headers on all responses (CSP, HSTS, X-Frame-Options, etc.)
+- Global exception handler — never leaks stack traces or internal paths
+- Request body size limit
+- Version number removed from public API metadata
+"""
+
+import os
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
+from dotenv import load_dotenv
+
+from auth import router as auth_router
+from gemini_proxy import router as chat_router
+
+load_dotenv()
+
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+
+# ── App Setup ────────────────────────────────────────────────────────────────
+app = FastAPI(
+    title="Padho Aur Shikho India API",
+    docs_url="/docs" if ENVIRONMENT == "development" else None,
+    redoc_url="/redoc" if ENVIRONMENT == "development" else None,
+    openapi_url="/openapi.json" if ENVIRONMENT == "development" else None,
+)
+
+# ── Routers ──────────────────────────────────────────────────────────────────
+app.include_router(auth_router)
+app.include_router(chat_router)
+
+
+@app.get("/")
+def read_root():
+    return {"status": "ok"}
+
+
+# ── Global Exception Handler ────────────────────────────────────────────────
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """
+    SECURITY: Never expose stack traces, file paths, SQL errors, or
+    framework internals to the client. Log server-side only.
+    """
+    if ENVIRONMENT == "development":
+        import traceback
+        traceback.print_exc()
+
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An unexpected error occurred."}
+    )
+
+
+# ── Request Body Size Limit ──────────────────────────────────────────────────
+# Added first → will be INNERMOST (runs last before routes)
+
+class BodySizeLimitMiddleware(BaseHTTPMiddleware):
+    """Reject request bodies larger than 1MB."""
+
+    MAX_BODY_SIZE = 1_048_576  # 1MB
+
+    async def dispatch(self, request: Request, call_next):
+        # Skip body check on OPTIONS preflight — they have no body
+        if request.method == "OPTIONS":
+            return await call_next(request)
+        content_length = request.headers.get("content-length")
+        if content_length and int(content_length) > self.MAX_BODY_SIZE:
+            return JSONResponse(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                content={"detail": "Request body too large."}
+            )
+        return await call_next(request)
+
+
+app.add_middleware(BodySizeLimitMiddleware)
+
+
+# ── Security Headers Middleware ──────────────────────────────────────────────
+# Added second → will be MIDDLE layer
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Add security headers to every response (skips OPTIONS preflight)."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+
+        # Don't interfere with CORS preflight responses
+        if request.method == "OPTIONS":
+            return response
+
+        # Prevent clickjacking
+        response.headers["X-Frame-Options"] = "DENY"
+
+        # Prevent MIME-type sniffing
+        response.headers["X-Content-Type-Options"] = "nosniff"
+
+        # Referrer policy
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
+        # Permissions policy
+        response.headers["Permissions-Policy"] = (
+            "camera=(), microphone=(), geolocation=(), "
+            "payment=(), usb=(), magnetometer=(), gyroscope=()"
+        )
+
+        # Content Security Policy
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data:; "
+            "connect-src 'self' http://localhost:5000; "
+            "frame-ancestors 'none'"
+        )
+
+        # HSTS — only in production behind HTTPS
+        if ENVIRONMENT == "production":
+            response.headers["Strict-Transport-Security"] = (
+                "max-age=31536000; includeSubDomains; preload"
+            )
+
+        # No caching for auth/api routes
+        if request.url.path.startswith("/auth/") or request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+            response.headers["Pragma"] = "no-cache"
+
+        return response
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+
+# ── CORS ─────────────────────────────────────────────────────────────────────
+# Added LAST → will be OUTERMOST (runs first on every request).
+# This ensures OPTIONS preflight is handled before any other middleware.
+# SECURITY: Never use allow_origins=["*"] — whitelist trusted origins only.
+
+cors_origins_raw = os.getenv("CORS_ORIGINS", "http://localhost:8100,http://localhost:4200")
+ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_raw.split(",") if origin.strip()]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+    expose_headers=[],
+    max_age=600,
+)
+
+
+# ── Entry Point ──────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", 5000))
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0" if ENVIRONMENT == "production" else "127.0.0.1",
+        port=port,
+        reload=(ENVIRONMENT == "development"),
+    )

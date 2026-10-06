@@ -1,0 +1,40 @@
+.privacy-content { --background: #0F0B06; --color: #F0E4C8; }
+
+.back-btn {
+  position: fixed; top: 16px; left: 16px; z-index: 100;
+  background: rgba(15,11,6,0.85); border: 1px solid rgba(201,144,28,0.35);
+  color: #E8AE40; border-radius: 20px; padding: 8px 16px;
+  font-size: 13px; cursor: pointer;
+}
+
+.privacy-wrap {
+  max-width: 600px; margin: 0 auto;
+  padding: 60px 20px 48px;
+  display: flex; flex-direction: column; align-items: center;
+}
+
+.priv-logo {
+  width: 70px; height: 70px; border-radius: 50%;
+  object-fit: cover; border: 2px solid #C9901C; margin-bottom: 16px;
+}
+
+h1 { font-family: 'Georgia', serif; font-size: 24px; color: #E8AE40; margin: 0 0 4px; }
+
+.priv-date { font-size: 11px; color: #5A4428; margin: 0 0 4px; }
+.priv-app { font-size: 12px; color: #A08860; margin: 0 0 24px; }
+
+.priv-section {
+  width: 100%; background: #1A1208;
+  border: 1px solid rgba(201,144,28,0.3);
+  border-radius: 12px; padding: 16px; margin-bottom: 12px;
+
+  h2 { font-family: 'Georgia', serif; font-size: 15px; color: #E8AE40; margin: 0 0 10px; }
+  p { font-size: 13px; color: #A08860; line-height: 1.8; margin: 0;
+    strong { color: #E8AE40; }
+  }
+}
+
+.priv-footer {
+  font-size: 11px; color: #5A4428; text-align: center;
+  margin-top: 16px; line-height: 1.8;
+}

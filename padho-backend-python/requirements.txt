@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pymongo
+python-dotenv
+bcrypt
+python-jose[cryptography]
+dnspython
+pydantic
+httpx

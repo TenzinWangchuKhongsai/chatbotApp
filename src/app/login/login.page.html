@@ -1,0 +1,167 @@
+<ion-content class="login-content" [fullscreen]="true">
+  <!-- Decorative background elements to match the orb vibe -->
+  <div class="login-bg-glow"></div>
+
+  <div class="login-container">
+    <!-- Header/Back area -->
+    <div class="login-header-row">
+      <button class="back-btn" (click)="goBack()">
+        <span class="arrow">←</span> Back
+      </button>
+      <div class="app-brand">
+        Padho Aur Shikho <span class="gold-dot">.faith</span>
+      </div>
+    </div>
+
+    <!-- Step Progress bar -->
+    <div class="progress-bar-wrapper">
+      <div class="progress-line">
+        <div class="progress-fill" [style.width.%]="(step - 1) * 50"></div>
+      </div>
+      <div class="steps-row">
+        <div class="step-dot" [class.active]="step >= 1" [class.completed]="step > 1">
+          <span class="dot-num" *ngIf="step <= 1">1</span>
+          <span class="dot-check" *ngIf="step > 1">✓</span>
+          <span class="dot-label">Email</span>
+        </div>
+        <div class="step-dot" [class.active]="step >= 2" [class.completed]="step > 2">
+          <span class="dot-num" *ngIf="step <= 2">2</span>
+          <span class="dot-check" *ngIf="step > 2">✓</span>
+          <span class="dot-label">Verify</span>
+        </div>
+        <div class="step-dot" [class.active]="step >= 3">
+          <span class="dot-num">3</span>
+          <span class="dot-label">Access</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card Wrapper -->
+    <div class="auth-card">
+      
+      <!-- Feedback messages -->
+      <div class="alert-box error" *ngIf="errorMessage" (click)="errorMessage = ''">
+        <span class="alert-icon">⚠️</span>
+        <span class="alert-text">{{ errorMessage }}</span>
+      </div>
+
+      <div class="alert-box success" *ngIf="successMessage" (click)="successMessage = ''">
+        <span class="alert-icon">✓</span>
+        <span class="alert-text">{{ successMessage }}</span>
+      </div>
+
+      <!-- Step 1: Email Form -->
+      <div class="form-step" *ngIf="step === 1">
+        <h1>Welcome to Padho</h1>
+        <p class="subtitle">Enter your email to verify your identity and get started.</p>
+
+        <form (ngSubmit)="handleEmailSubmit()">
+          <div class="input-group">
+            <label for="email">Email Address</label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              [(ngModel)]="email" 
+              placeholder="e.g., you@domain.com"
+              required
+              autocomplete="email"
+              [disabled]="isLoading"
+            />
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">Send Verification Code</span>
+            <div class="spinner" *ngIf="isLoading"></div>
+          </button>
+        </form>
+      </div>
+
+      <!-- Step 2: OTP Form -->
+      <div class="form-step" *ngIf="step === 2">
+        <h1>Enter Verification Code</h1>
+        <p class="subtitle">We've sent a 6-digit verification code to <strong>{{ email }}</strong>.</p>
+
+        <form (ngSubmit)="handleOtpVerify()">
+          <div class="input-group">
+            <label for="otp">Verification Code</label>
+            <input 
+              type="text" 
+              id="otp" 
+              name="otpCode" 
+              [(ngModel)]="otpCode" 
+              placeholder="Enter 6-digit code"
+              maxlength="6"
+              required
+              autocomplete="one-time-code"
+              [disabled]="isLoading"
+            />
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">Verify Code</span>
+            <div class="spinner" *ngIf="isLoading"></div>
+          </button>
+        </form>
+
+        <div class="resend-row">
+          Didn't get the code? 
+          <button type="button" class="text-link-btn" (click)="handleEmailSubmit()" [disabled]="isLoading">
+            Resend Email
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Password Form -->
+      <div class="form-step" *ngIf="step === 3">
+        <h1>{{ isRegisterMode ? 'Create Secure Password' : 'Enter Your Password' }}</h1>
+        <p class="subtitle">
+          {{ isRegisterMode ? 'Set up a password for your new Padho account.' : 'Enter your password to sign in.' }}
+        </p>
+
+        <form (ngSubmit)="handlePasswordSubmit()">
+          <div class="input-group">
+            <label for="password">Password</label>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              [(ngModel)]="password" 
+              placeholder="Min. 12 characters"
+              required
+              [disabled]="isLoading"
+            />
+          </div>
+
+          <div class="input-group" *ngIf="isRegisterMode">
+            <label for="confirmPassword">Confirm Password</label>
+            <input 
+              type="password" 
+              id="confirmPassword" 
+              name="confirmPassword" 
+              [(ngModel)]="confirmPassword" 
+              placeholder="Repeat password"
+              required
+              [disabled]="isLoading"
+            />
+          </div>
+
+          <button type="submit" class="submit-btn" [disabled]="isLoading">
+            <span *ngIf="!isLoading">
+              {{ isRegisterMode ? 'Create Account' : 'Sign In' }}
+            </span>
+            <div class="spinner" *ngIf="isLoading"></div>
+          </button>
+        </form>
+
+        <div class="resend-row">
+          {{ isRegisterMode ? 'Already have an account?' : 'New user?' }}
+          <button type="button" class="text-link-btn" (click)="toggleAuthMode()" [disabled]="isLoading">
+            {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</ion-content>
