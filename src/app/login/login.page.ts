@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonContent } from '@ionic/angular/standalone';
 
+import { environment } from '../../environments/environment';
+
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
@@ -22,6 +24,7 @@ export class LoginPage {
   otpCode = '';
   password = '';
   confirmPassword = '';
+  private verificationToken = '';  // Proves the email was verified; needed to register
 
   // After OTP verification, we no longer know if user is new (anti-enumeration).
   // We try register first; if that fails, fall back to login.
@@ -29,10 +32,6 @@ export class LoginPage {
   isLoading = false;
   errorMessage = '';
   successMessage = '';
-
-  // Use relative path so the Angular dev-server proxy forwards to the backend.
-  // For native (Capacitor) builds, set this to the actual server URL via environment.ts.
-  private readonly API_URL = '/auth';
 
   constructor(private router: Router) {}
 
@@ -46,6 +45,32 @@ export class LoginPage {
     }
   }
 
+  /** Sends a form to the backend. Problems are returned as an error message for the user. */
+  private async post(path: string, body: object): Promise<{ status: number; data?: any; error?: string }> {
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    try {
+      const res = await fetch(`${environment.apiUrl}/auth/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',  // SECURITY: Send/receive HttpOnly cookies
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) return { status: res.status, data };
+      return {
+        status: res.status,
+        error: typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Please check what you entered.'
+      };
+    } catch {
+      return { status: 0, error: 'Could not reach the server. Please check your internet connection and try again.' };
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
   // ── Step 1: Send OTP ──────────────────────────────────────────────────────
 
   async handleEmailSubmit() {
@@ -54,46 +79,15 @@ export class LoginPage {
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    try {
-      let response: Response;
-      try {
-        response = await fetch(`${this.API_URL}/send-otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ email: this.email })
-        });
-      } catch (networkErr) {
-        this.errorMessage =
-          'Could not connect to the server. Please make sure the backend is running on http://localhost:5000 and try again.';
-        this.isLoading = false;
-        return;
-      }
-
-      if (response.status === 429) {
-        this.errorMessage = 'Too many requests. Please try again later.';
-        this.isLoading = false;
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Something went wrong. Please try again.');
-      }
-
-      // SECURITY: Server no longer returns is_new_user (anti-enumeration)
-      this.successMessage = 'If this email is valid, a verification code has been sent.';
-      this.step = 2;
-    } catch (err: any) {
-      this.errorMessage = err.message || 'An error occurred. Please try again.';
-    } finally {
-      this.isLoading = false;
+    const { error } = await this.post('send-otp', { email: this.email });
+    if (error) {
+      this.errorMessage = error;
+      return;
     }
+
+    // SECURITY: Server no longer returns is_new_user (anti-enumeration)
+    this.successMessage = 'If this email is valid, a verification code has been sent.';
+    this.step = 2;
   }
 
   // ── Step 2: Verify OTP ────────────────────────────────────────────────────
@@ -104,46 +98,16 @@ export class LoginPage {
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    try {
-      let response: Response;
-      try {
-        response = await fetch(`${this.API_URL}/verify-otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ email: this.email, code: this.otpCode })
-        });
-      } catch (networkErr) {
-        this.errorMessage =
-          'Could not connect to the server. Please make sure the backend is running on http://localhost:5000 and try again.';
-        this.isLoading = false;
-        return;
-      }
-
-      if (response.status === 429) {
-        this.errorMessage = 'Too many attempts. Please request a new code.';
-        this.isLoading = false;
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Invalid verification credentials.');
-      }
-
-      this.successMessage = 'Verification successful!';
-      this.isRegisterMode = true; // Start with register attempt
-      this.step = 3;
-    } catch (err: any) {
-      this.errorMessage = err.message || 'An error occurred. Please try again.';
-    } finally {
-      this.isLoading = false;
+    const { error, data } = await this.post('verify-otp', { email: this.email, code: this.otpCode });
+    if (error) {
+      this.errorMessage = error;
+      return;
     }
+
+    this.verificationToken = data.verification_token;
+    this.successMessage = 'Verification successful!';
+    this.isRegisterMode = true; // Start with register attempt
+    this.step = 3;
   }
 
   // ── Step 3: Password (Register or Login) ──────────────────────────────────
@@ -159,62 +123,36 @@ export class LoginPage {
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+    const user = { email: this.email, password: this.password };
+    const { status, error } = this.isRegisterMode
+      ? await this.post('register', { ...user, verification_token: this.verificationToken })
+      : await this.post('login', user);
 
-    const endpoint = this.isRegisterMode ? 'register' : 'login';
-    const payload = { email: this.email, password: this.password };
-
-    try {
-      let response: Response;
-      try {
-        response = await fetch(`${this.API_URL}/${endpoint}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',  // SECURITY: Send/receive HttpOnly cookies
-          body: JSON.stringify(payload)
-        });
-      } catch (networkErr) {
-        this.errorMessage =
-          'Could not connect to the server. Please make sure the backend is running on http://localhost:5000 and try again.';
-        this.isLoading = false;
-        return;
-      }
-
-      if (response.status === 429) {
-        this.errorMessage = 'Too many attempts. Please try again later.';
-        this.isLoading = false;
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        // If register failed (user may already exist), try login instead
-        if (this.isRegisterMode) {
-          this.isRegisterMode = false;
-          this.confirmPassword = '';
-          this.isLoading = false;
-          this.errorMessage = 'This account may already exist. Please enter your password to sign in.';
-          return;
-        }
-        throw new Error(data.detail || 'Invalid email or password.');
-      }
-
-      // SECURITY: JWT is now in an HttpOnly cookie — no localStorage needed
-      this.successMessage = this.isRegisterMode
-        ? 'Account created successfully!'
-        : 'Signed in successfully!';
-
-      setTimeout(() => {
-        this.router.navigate(['/home']);
-      }, 1500);
-    } catch (err: any) {
-      this.errorMessage = err.message || 'An error occurred. Please try again.';
-    } finally {
-      this.isLoading = false;
+    if (this.isRegisterMode && status === 400) {
+      // The user may already exist, so try login instead
+      this.isRegisterMode = false;
+      this.confirmPassword = '';
+      this.errorMessage = 'This account may already exist. Please enter your password to sign in.';
+      return;
     }
+    if (this.isRegisterMode && status === 401) {
+      // More than 10 minutes have passed since the code was entered
+      this.step = 1;
+      this.otpCode = '';
+    }
+    if (error) {
+      this.errorMessage = error;
+      return;
+    }
+
+    // SECURITY: JWT is now in an HttpOnly cookie — no localStorage needed
+    this.successMessage = this.isRegisterMode
+      ? 'Account created successfully!'
+      : 'Signed in successfully!';
+
+    setTimeout(() => {
+      this.router.navigate(['/home']);
+    }, 1500);
   }
 
   // ── Toggle between Register and Login ─────────────────────────────────────

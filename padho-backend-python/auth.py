@@ -10,16 +10,18 @@ SECURITY MEASURES:
 - Rate limiting on all endpoints
 - Generic error messages — never leak internal state
 - Timing-safe password verification (dummy hash on user-not-found)
+- An account can only be created with proof that its email address was verified
 """
 
+import logging
 import os
 import secrets
 import hashlib
 import hmac
 import time
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, HTTPException, Request, Response, status
-from jose import jwt
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from jose import JWTError, jwt
 import bcrypt as _bcrypt_lib
 
 from database import users_collection, otps_collection
@@ -32,7 +34,16 @@ from rate_limiter import (
     REGISTER_WINDOW, REGISTER_MAX,
 )
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+log = logging.getLogger("padho.auth")
+
+
+def _require_database():
+    """Sign-in needs a database. Without one, say so instead of crashing the whole app."""
+    if users_collection is None or otps_collection is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in is not available right now.")
+
+
+router = APIRouter(prefix="/auth", tags=["Authentication"], dependencies=[Depends(_require_database)])
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 JWT_SECRET = os.getenv("JWT_SECRET", "")
@@ -92,6 +103,14 @@ def _create_access_token(data: dict, expires_delta: timedelta = timedelta(days=1
     expire = datetime.now(timezone.utc) + expires_delta
     to_encode.update({"exp": int(expire.timestamp()), "iat": int(datetime.now(timezone.utc).timestamp())})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def _read_token(token: str) -> dict:
+    """Return the token's contents, or {} if it is invalid or expired."""
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except JWTError:
+        return {}
 
 
 def _set_auth_cookie(response: Response, token: str):
@@ -155,7 +174,7 @@ def send_otp(req: SendOTPRequest, request: Request):
                 "email": email,
                 "code_hash": otp_hash,
                 "attempts": 0,
-                "created_at": datetime.now(timezone.utc).isoformat()
+                "created_at": datetime.now(timezone.utc)  # a real date, so MongoDB can expire it
             }
         },
         upsert=True
@@ -164,10 +183,9 @@ def send_otp(req: SendOTPRequest, request: Request):
     # Send email (may silently succeed even if email doesn't exist — that's intentional)
     try:
         send_otp_email(email, otp_code)
-    except Exception:
-        # SECURITY: Don't reveal whether email send failed
-        # In production, log this server-side for monitoring
-        pass
+    except Exception as e:
+        # SECURITY: Don't reveal to the client that sending failed, only log it
+        log.error("Could not send the verification email: %s", e)
 
     # SECURITY: Always return the same response — never reveal if email exists
     return {"message": "If this email is valid, a verification code has been sent."}
@@ -278,6 +296,7 @@ def register(req: RegisterRequest, request: Request, response: Response):
     
     SECURITY:
     - Rate limited per IP (3/hour)
+    - Needs the token from /verify-otp, for this same email address
     - Generic error message if user already exists (no enumeration)
     - Password hashed with bcrypt
     - JWT set in HttpOnly cookie
@@ -291,6 +310,14 @@ def register(req: RegisterRequest, request: Request, response: Response):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many requests. Please try again later."
+        )
+
+    # The email address must have been verified in the last 10 minutes
+    claims = _read_token(req.verification_token)
+    if claims.get("purpose") != "email_verified" or claims.get("email") != email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please verify your email again."
         )
 
     # Check if user already exists — return GENERIC error
@@ -405,21 +432,12 @@ def get_current_user(request: Request):
     Return the currently authenticated user from the JWT cookie.
     Used by the frontend to check if the user is logged in.
     """
-    token = request.cookies.get("padho_auth_token")
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated."
-        )
+    claims = _read_token(request.cookies.get("padho_auth_token", ""))
 
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        email = payload.get("email")
-        if not email:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated.")
-        return {"user": {"email": email}}
-    except Exception:
+    # A token with a purpose only proves an email was verified; it is not a login
+    if not claims.get("email") or "purpose" in claims:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated."
         )
+    return {"user": {"email": claims["email"]}}

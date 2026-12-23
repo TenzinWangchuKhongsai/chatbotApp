@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'chatbotApp',
+  appId: 'com.padhoaurshikho.india',
+  appName: 'Padho Aur Shikho India',
   webDir: 'www'
 };
 

@@ -1,119 +1,191 @@
-<button class="back-btn" (click)="goBack()">← Back</button>
+<ion-header class="ai-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" text="" class="ai-back"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="ai-header-title">About</ion-title>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="info-content">
+<ion-content class="info-content" [scrollEvents]="true">
 
-  <!-- Hero -->
-  <div class="info-hero">
-    <div class="info-symbols">☪ ॐ ✝ ☸ ✡ ☬ 🔥 ⚙</div>
-    <img src="assets/logo.jpeg" class="info-logo" alt="Logo" />
-    <h1 class="info-title">Padho Aur Shikho</h1>
-    <div class="info-domain">India<span>.faith</span></div>
-    <div class="info-version">Version 1.0.0</div>
-  </div>
-
-  <!-- What is this app -->
-  <div class="info-section">
-    <div class="info-label">📱 About the App</div>
-    <h2>What is Padho Aur Shikho India.faith?</h2>
-    <p>Padho Aur Shikho India.faith is an AI-powered religious wisdom chatbot that answers any question of life, morality, spirituality, and daily struggles through the lens of <strong>8 world religions</strong>.</p>
-    <p>Every answer is drawn from actual sacred scriptures with real citations — not general AI knowledge.</p>
-  </div>
-
-  <!-- 8 Religions -->
-  <div class="info-religions">
-    <div class="info-label">🌍 Religions Covered</div>
-    <div class="rel-cards">
-      <div class="rel-c ri-islam">☪ Islam<small>Quran & Hadith</small></div>
-      <div class="rel-c ri-hinduism">ॐ Hinduism<small>Vedas, Gita</small></div>
-      <div class="rel-c ri-christianity">✝ Christianity<small>Holy Bible</small></div>
-      <div class="rel-c ri-buddhism">☸ Buddhism<small>Dhammapada</small></div>
-      <div class="rel-c ri-judaism">✡ Judaism<small>Torah & Talmud</small></div>
-      <div class="rel-c ri-sikhism">☬ Sikhism<small>Guru Granth Sahib</small></div>
-      <div class="rel-c ri-zoroastrianism">🔥 Zoroastrianism<small>Avesta</small></div>
-      <div class="rel-c ri-jainism">⚙ Jainism<small>Agamas</small></div>
+  <!-- ── HERO ──────────────────────────────────────────── -->
+  <div class="hero">
+    <div class="hero-bg-glow"></div>
+    <div class="hero-rings">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+    </div>
+    <div class="hero-logo-wrap">
+      <img src="assets/logo.jpeg" class="hero-logo" alt="Padho Aur Shikho India" />
+      <div class="hero-logo-glow"></div>
+    </div>
+    <h1 class="hero-title">Padho Aur Shikho</h1>
+    <div class="hero-domain">India<span class="dot-faith">.faith</span></div>
+    <div class="hero-badge">Version 1.0.0</div>
+    <div class="hero-symbols">
+      <span>&#9770;</span>
+      <span>&#2384;</span>
+      <span>&#10013;</span>
+      <span>&#9784;</span>
+      <span>&#10017;</span>
+      <span>&#9772;</span>
     </div>
   </div>
 
-  <!-- Features -->
-  <div class="info-section">
-    <div class="info-label">✨ Features</div>
-    <div class="feature-list">
-      <div class="feat">⚔ Challenge any religious answer and debate endlessly</div>
-      <div class="feat">🔖 Bookmark your favourite wisdom</div>
-      <div class="feat">📤 Share answers with friends</div>
-      <div class="feat">🌐 25 Indian language support</div>
-      <div class="feat">📅 Daily scripture verse</div>
-      <div class="feat">🕐 Chat history saved locally</div>
-      <div class="feat">💡 Ask about life, not just religion</div>
+  <!-- ── TAGLINE ────────────────────────────────────────── -->
+  <div class="tagline-band reveal">
+    <div class="tagline-line"></div>
+    <p class="tagline">"Wisdom from Every Sacred Tradition — for Every Question of Life"</p>
+    <div class="tagline-line"></div>
+  </div>
+
+  <!-- ── WHAT IS THIS APP ──────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-eyebrow">About the App</div>
+    <h2 class="section-title">What is Padho Aur Shikho India.faith?</h2>
+    <p class="section-text">
+      An AI-powered spiritual wisdom chatbot that answers <strong>any question of life</strong> —
+      whether about morality, relationships, daily struggles, history, or direct religious topics —
+      through the lens of <strong>8 world religions plus Science</strong>.
+    </p>
+    <p class="section-text">
+      Every answer starts with a quote from scripture and ends with its source. The answers are
+      written by AI and can contain mistakes, so please check important quotes in the original text.
+    </p>
+    <div class="stat-row reveal">
+      <div class="stat-pill">
+        <span class="stat-num">9</span>
+        <span class="stat-lbl">Perspectives</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">25</span>
+        <span class="stat-lbl">Languages</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">100%</span>
+        <span class="stat-lbl">Free</span>
+      </div>
     </div>
   </div>
 
-  <!-- Mission -->
-  <div class="info-mission">
-    <div class="mission-symbol">🇮🇳</div>
-    <h2>Our Mission</h2>
-    <p>To make the ancient wisdom of every religion accessible to every Indian — in their own language, in a way they can understand and engage with.</p>
-    <p>We believe that understanding each other's faiths leads to a more compassionate and united India.</p>
-  </div>
-
- <!-- Replace everything from Built With section to the footer with this: -->
-
-  <!-- Contact & Social -->
-  <div class="info-section">
-    <div class="info-label">📬 Connect with the Founder</div>
-    <div class="social-grid">
-
-      <a class="social-card" href="mailto:25f3004154@ds.study.iitm.ac.in">
-        <div class="social-icon email-icon">✉️</div>
-        <div class="social-info">
-          <div class="social-name">Email</div>
-          <div class="social-handle">25f3004154@ds.study.iitm.ac.in</div>
+  <!-- ── 8 SACRED TRADITIONS ───────────────────────────── -->
+  <div class="traditions-section">
+    <div class="section-eyebrow reveal">Sacred Sources</div>
+    <h2 class="section-title reveal">8 Traditions + Science</h2>
+    <div class="rel-grid">
+      <div
+        *ngFor="let r of religions; let i = index"
+        class="rel-card reveal"
+        [style.--delay]="(i * 60) + 'ms'"
+        [style.--accent]="r.color"
+      >
+        <div class="rel-symbol" [style.color]="r.color">{{ r.symbol }}</div>
+        <div class="rel-info">
+          <div class="rel-name">{{ r.name }}</div>
+          <div class="rel-sub">{{ r.sources }}</div>
         </div>
-        <span class="social-arrow">→</span>
-      </a>
-
-      <a class="social-card" href="https://www.instagram.com/tenzin_wangchu_khongsai?igsh=ZzYzemF2dWp6aTNq" target="_blank">
-        <div class="social-icon insta-icon">📸</div>
-        <div class="social-info">
-          <div class="social-name">Instagram</div>
-          <div class="social-handle">@tenzin_wangchu_khongsai</div>
-        </div>
-        <span class="social-arrow">→</span>
-      </a>
-
-      <a class="social-card" href="https://youtube.com/@padho_aur_shikho_india?si=9oMyH0lLGC-dbGti" target="_blank">
-        <div class="social-icon yt-icon">▶️</div>
-        <div class="social-info">
-          <div class="social-name">YouTube</div>
-          <div class="social-handle">@padho_aur_shikho_india</div>
-        </div>
-        <span class="social-arrow">→</span>
-      </a>
-
-      <a class="social-card" href="https://www.facebook.com/profile.php?id=100064702550028" target="_blank">
-        <div class="social-icon fb-icon">👥</div>
-        <div class="social-info">
-          <div class="social-name">Facebook</div>
-          <div class="social-handle">Padho Aur Shikho India</div>
-        </div>
-        <span class="social-arrow">→</span>
-      </a>
-
-      <a class="social-card" href="https://www.linkedin.com/in/tenzin-wangchu-khongsai-b31546399" target="_blank">
-        <div class="social-icon li-icon">💼</div>
-        <div class="social-info">
-          <div class="social-name">LinkedIn</div>
-          <div class="social-handle">Tenzin Wangchu Khongsai</div>
-        </div>
-        <span class="social-arrow">→</span>
-      </a>
-
+        <div class="rel-bar" [style.background]="r.color"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Footer -->
-  <div class="info-footer">
-    <img src="assets/logo.jpeg" class="info-footer-logo" alt="Logo" />
-    <div>Padho Aur Shikho India<span>.faith</span></div>
-    <small>© 2025 Tenzin Wangchu Khongsai. All rights reserved.</small>
+  <!-- ── KEY FEATURES ──────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-eyebrow">What you can do</div>
+    <h2 class="section-title">Key Features</h2>
+    <div class="feature-grid">
+      <div
+        *ngFor="let f of features; let i = index"
+        class="feature-card reveal"
+        [style.--delay]="(i * 80) + 'ms'"
+      >
+        <div class="fc-icon-wrap">
+          <div class="fc-dot"></div>
+        </div>
+        <div class="fc-text">{{ f.text }}</div>
+      </div>
+    </div>
   </div>
+
+  <!-- ── MISSION ───────────────────────────────────────── -->
+  <div class="mission-band reveal">
+    <div class="mission-glow"></div>
+    <div class="mission-inner">
+      <div class="section-eyebrow light">Our Purpose</div>
+      <h2 class="mission-title">Our Mission</h2>
+      <p class="mission-text">
+        To bridge the gap between <strong>ancient wisdom</strong> and <strong>modern questions</strong>
+        — making the teachings of all world religions accessible to everyone, in every Indian language,
+        on any device.
+      </p>
+      <p class="mission-text">
+        We believe that no matter what religion you follow — or don't follow — the wisdom of humanity's
+        sacred traditions has something valuable to offer you.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── TECHNOLOGY ────────────────────────────────────── -->
+  <div class="section reveal">
+    <div class="section-eyebrow">Under the Hood</div>
+    <h2 class="section-title">Technology</h2>
+    <div class="tech-stack">
+      <div class="tech-item reveal" [style.--delay]="'0ms'">
+        <div class="tech-icon">AI</div>
+        <div class="tech-info">
+          <div class="tech-name">Google Gemini AI</div>
+          <div class="tech-sub">Writes the answers</div>
+        </div>
+      </div>
+      <div class="tech-item reveal" [style.--delay]="'80ms'">
+        <div class="tech-icon">FW</div>
+        <div class="tech-info">
+          <div class="tech-name">Ionic + Angular</div>
+          <div class="tech-sub">Standalone components</div>
+        </div>
+      </div>
+      <div class="tech-item reveal" [style.--delay]="'160ms'">
+        <div class="tech-icon">IN</div>
+        <div class="tech-info">
+          <div class="tech-name">Made in India</div>
+          <div class="tech-sub">Arunachal Pradesh origins</div>
+        </div>
+      </div>
+      <div class="tech-item reveal" [style.--delay]="'240ms'">
+        <div class="tech-icon">FR</div>
+        <div class="tech-info">
+          <div class="tech-name">100% Free</div>
+          <div class="tech-sub">No ads, no login required</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CREATOR ───────────────────────────────────────── -->
+  <div class="creator-card reveal" (click)="goToFounder()">
+    <img src="assets/logo.jpeg" class="creator-logo" alt="Logo" />
+    <div class="creator-info">
+      <div class="creator-name">Tenzin Wangchu Khongsai</div>
+      <div class="creator-role">Founder &amp; Developer</div>
+      <div class="creator-schools">IIT Madras · SIMATS Engineering</div>
+    </div>
+    <div class="creator-arrow">&#8594;</div>
+  </div>
+
+  <!-- ── FOOTER ────────────────────────────────────────── -->
+  <div class="info-footer reveal">
+    <div class="footer-symbols">
+      <span>&#9770;</span>
+      <span>&#2384;</span>
+      <span>&#10013;</span>
+      <span>&#9784;</span>
+      <span>&#10017;</span>
+      <span>&#9772;</span>
+    </div>
+    <p class="footer-name">Padho Aur Shikho India<span class="dot-faith">.faith</span></p>
+    <small class="footer-copy">Version 1.0.0 · Made with care in India</small>
+  </div>
+
+</ion-content>

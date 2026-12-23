@@ -17,16 +17,28 @@ SECURITY MEASURES:
 """
 
 import os
+import sys
+
+# Ensure backend directory is in sys.path when executed in serverless environments (e.g. Vercel)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from dotenv import load_dotenv
+
+# Before the imports below, because they read these settings. A value in .env wins over a
+# Windows variable of the same name, so the key you put in .env is the key that gets used.
+load_dotenv(override=True)
+
+# A public site must never run with the development settings, even if ENVIRONMENT was forgotten
+if os.getenv("VERCEL_ENV") in ("production", "preview"):
+    os.environ.setdefault("ENVIRONMENT", "production")
+
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
-from dotenv import load_dotenv
 
 from auth import router as auth_router
 from gemini_proxy import router as chat_router
-
-load_dotenv()
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 
@@ -81,7 +93,7 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
         content_length = request.headers.get("content-length")
         if content_length and int(content_length) > self.MAX_BODY_SIZE:
             return JSONResponse(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 content={"detail": "Request body too large."}
             )
         return await call_next(request)
@@ -118,16 +130,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "payment=(), usb=(), magnetometer=(), gyroscope=()"
         )
 
-        # Content Security Policy
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; "
-            "img-src 'self' data:; "
-            "connect-src 'self' http://localhost:5000; "
-            "frame-ancestors 'none'"
-        )
+        # Content Security Policy. This server only sends JSON, so nothing may load or run.
+        # The policy for the website itself is in vercel.json. /docs (development only) needs scripts.
+        if request.url.path not in ("/docs", "/redoc"):
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
 
         # HSTS — only in production behind HTTPS
         if ENVIRONMENT == "production":
@@ -149,10 +155,13 @@ app.add_middleware(SecurityHeadersMiddleware)
 # ── CORS ─────────────────────────────────────────────────────────────────────
 # Added LAST → will be OUTERMOST (runs first on every request).
 # This ensures OPTIONS preflight is handled before any other middleware.
-# SECURITY: Never use allow_origins=["*"] — whitelist trusted origins only.
+# SECURITY: Never use allow_origins=["*"] — whitelist trusted origins only, so a "*" is ignored.
+# The website needs no entry here on Vercel: page and API share one address.
 
 cors_origins_raw = os.getenv("CORS_ORIGINS", "http://localhost:8100,http://localhost:4200")
-ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_raw.split(",") if origin.strip()]
+ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/") for origin in cors_origins_raw.split(",") if origin.strip() not in ("", "*")
+]
 
 app.add_middleware(
     CORSMiddleware,

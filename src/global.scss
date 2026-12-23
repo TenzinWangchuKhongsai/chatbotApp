@@ -1,14 +1,3 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
 
@@ -25,13 +14,67 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+/* Global Clean Light Theme - No dark overlays */
+:root {
+  --ion-background-color: #ffffff;
+  --ion-text-color: #1c1917;
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-color: #1c1917;
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+}
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+html, body {
+  background-color: #ffffff !important;
+  color: #1c1917 !important;
+}
+
+/* Formatted answers. They are inserted with [innerHTML], which styles in home.page.scss can't
+   reach. The colors are defined there, in the :host block. */
+.ai-text {
+  overflow-wrap: anywhere;
+
+  strong { color: var(--text); }
+
+  h3 {
+    font-family: 'Georgia', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin: 18px 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(201, 144, 28, 0.2);
+
+    &:first-child { margin-top: 4px; }
+  }
+
+  p {
+    margin: 0 0 10px;
+
+    &:last-child { margin: 0; }
+  }
+
+  /* Lines of Arabic in an answer that is written from left to right */
+  &:not([dir='rtl']) p { unicode-bidi: plaintext; }
+
+  .list-item {
+    padding-inline-start: 18px;
+    text-indent: -18px;
+  }
+
+  .quote-box {
+    margin: 8px 0 12px;
+    padding: 10px 14px;
+    background: #FDF9EE;
+    border-inline-start: 3px solid var(--gold);
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
+    font-style: italic;
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    font-size: 13.5px;
+    line-height: 1.6;
+
+    p { margin-bottom: 4px; }
+  }
+}

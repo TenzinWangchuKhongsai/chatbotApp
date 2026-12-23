@@ -1,57 +1,139 @@
-<button class="back-btn" (click)="goBack()">← Back</button>
+<ion-header class="ai-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" text="" class="ai-back"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="ai-header-title">Privacy Policy</ion-title>
+  </ion-toolbar>
+</ion-header>
 
 <ion-content class="privacy-content">
-  <div class="privacy-wrap">
-    <img src="assets/logo.jpeg" class="priv-logo" alt="Logo" />
-    <h1>Privacy Policy</h1>
-    <p class="priv-date">Last updated: May 2025</p>
-    <p class="priv-app">Padho Aur Shikho India.faith</p>
 
-    <div class="priv-section">
-      <h2>1. Information We Collect</h2>
-      <p>Padho Aur Shikho India.faith does <strong>not</strong> collect, store, or share any personal information. We do not require you to create an account or provide any personal details to use this app.</p>
+  <!-- ── HERO ──────────────────────────────────────────── -->
+  <div class="p-hero">
+    <div class="p-hero-glow"></div>
+    <div class="p-logo-wrap">
+      <img src="assets/logo.jpeg" class="p-logo" alt="Logo" />
     </div>
-
-    <div class="priv-section">
-      <h2>2. Chat Data</h2>
-      <p>Your questions and chat history are stored <strong>locally on your device only</strong> using your device's local storage. This data never leaves your device and is not sent to our servers.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>3. API Usage</h2>
-      <p>Your questions are sent to <strong>Google Gemini API</strong> to generate answers. Please refer to Google's Privacy Policy at <strong>https://policies.google.com/privacy</strong> for information on how Google handles this data.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>4. Bookmarks & Preferences</h2>
-      <p>Bookmarks, language preferences, and saved wisdom are stored locally on your device only. We cannot access this information.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>5. Third Party Services</h2>
-      <p>This app uses Google Gemini AI for generating religious answers. No other third-party analytics, advertising, or tracking services are used.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>6. Children's Privacy</h2>
-      <p>This app is suitable for all ages. We do not knowingly collect any data from children under 13.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>7. Changes to Privacy Policy</h2>
-      <p>We may update this Privacy Policy from time to time. Any changes will be reflected in the app update notes.</p>
-    </div>
-
-    <div class="priv-section">
-      <h2>8. Contact Us</h2>
-      <p>If you have any questions about this Privacy Policy, please contact:<br/>
-      <strong>Tenzin Wangchu Khongsai</strong><br/>
-      Developer · Padho Aur Shikho India.faith</p>
-    </div>
-
-    <div class="priv-footer">
-      © 2025 Padho Aur Shikho India.faith<br/>
-      All rights reserved.
-    </div>
+    <h1 class="p-hero-title">Privacy Policy</h1>
+    <div class="p-hero-app">Padho Aur Shikho India<span class="dot-faith">.faith</span></div>
+    <div class="p-hero-date">Last updated: {{ lastUpdated }}</div>
   </div>
+
+  <!-- ── PRIVACY PROMISE ───────────────────────────────── -->
+  <div class="p-promise reveal">
+    <div class="promise-icon">&#128274;</div>
+    <p class="promise-text"><strong>No account, no ads, no tracking.</strong> Your history and bookmarks stay on your device.</p>
+  </div>
+
+  <!-- ── SECTIONS ──────────────────────────────────────── -->
+  <div class="p-body">
+
+    <div class="p-section reveal">
+      <div class="p-num">01</div>
+      <div class="p-content">
+        <h2>Introduction</h2>
+        <p>Welcome to Padho Aur Shikho India.faith, developed by Tenzin Wangchu Khongsai. This Privacy Policy explains how we handle information when you use our App. We are committed to protecting your privacy.</p>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">02</div>
+      <div class="p-content">
+        <h2>Information We Do NOT Collect</h2>
+        <p>We want to be transparent: <strong>you can use Padho Aur Shikho India.faith without telling us who you are.</strong></p>
+        <ul>
+          <li>We do NOT ask for your name, email, phone number, or any personal details</li>
+          <li>We do NOT require account registration or login</li>
+          <li>We do NOT track your location</li>
+          <li>We do NOT store your questions or answers on our server</li>
+          <li>We do NOT sell any data to third parties</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">03</div>
+      <div class="p-content">
+        <h2>Local Data Storage</h2>
+        <p>The App stores the following data <strong>locally on your device only</strong>:</p>
+        <ul>
+          <li><strong>Chat History:</strong> Your recent questions are saved locally using localStorage.</li>
+          <li><strong>Bookmarks:</strong> Answers you save are stored locally on your device only.</li>
+          <li><strong>Language Preference:</strong> Your selected language is stored locally.</li>
+        </ul>
+        <p>"Clear History" in the menu deletes your recent questions. To remove a bookmark, tap its star again. Clearing the app or browser data deletes everything.</p>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">04</div>
+      <div class="p-content">
+        <h2>What Happens to Your Questions</h2>
+        <p>The App uses <strong>Google Gemini AI</strong> to generate responses. When you ask a question:</p>
+        <ul>
+          <li>Your question, with up to three earlier questions and answers from the same chat, goes to our server. It passes them on to Google's Gemini API and does not store them</li>
+          <li>Google may use questions and answers to improve its products, and its reviewers may read some of them</li>
+          <li>Please do not type names, health details or other private information into your questions</li>
+          <li>Our server uses your IP address for about a minute to limit how many questions one person can send. Our hosting provider also keeps short-term technical logs, which include IP addresses</li>
+          <li>Google's Privacy Policy: <strong>https://policies.google.com/privacy</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">05</div>
+      <div class="p-content">
+        <h2>Internet Permission</h2>
+        <p>The App needs internet access to load, to get answers to your questions, and to get some of its fonts from Google Fonts. Google can see your IP address when your browser connects for the fonts. We do not use this permission for any other purpose.</p>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">06</div>
+      <div class="p-content">
+        <h2>Children's Privacy</h2>
+        <p>This App is suitable for users of all ages. We do not knowingly collect any personal information from children under 13. Please help children to keep personal details out of their questions.</p>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">07</div>
+      <div class="p-content">
+        <h2>Changes to This Policy</h2>
+        <p>We may update this Privacy Policy from time to time. We will notify users of any changes by updating the "Last updated" date at the top of this page. Continued use of the App after changes constitutes acceptance of the updated policy.</p>
+      </div>
+    </div>
+
+    <div class="p-section reveal">
+      <div class="p-num">08</div>
+      <div class="p-content">
+        <h2>Contact Us</h2>
+        <p>If you have any questions about this Privacy Policy, please contact:</p>
+        <div class="contact-box">
+          <div class="contact-row">
+            <span class="contact-label">Developer</span>
+            <span class="contact-value">Tenzin Wangchu Khongsai</span>
+          </div>
+          <div class="contact-row">
+            <span class="contact-label">App</span>
+            <span class="contact-value">Padho Aur Shikho India.faith</span>
+          </div>
+          <div class="contact-row">
+            <span class="contact-label">Institution</span>
+            <span class="contact-value">SIMATS Engineering &amp; IIT Madras</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── FOOTER ────────────────────────────────────────── -->
+  <div class="p-footer reveal">
+    <img src="assets/logo.jpeg" class="pf-logo" alt="Logo" />
+    <p class="pf-name">Padho Aur Shikho India<span class="dot-faith">.faith</span></p>
+    <small class="pf-tagline">Your wisdom. Your privacy. Our promise.</small>
+  </div>
+
 </ion-content>

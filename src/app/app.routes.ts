@@ -7,4 +7,5 @@ export const routes: Routes = [
   { path: 'privacy', loadComponent: () => import('./privacy/privacy.page').then(m => m.PrivacyPage) }, 
   { path: 'login', loadComponent: () => import('./login/login.page').then(m => m.LoginPage) },
   { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: '**', redirectTo: 'home' },
 ];

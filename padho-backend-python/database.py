@@ -1,42 +1,25 @@
-import os
+"""
+Storage for users and one-time codes. Only sign-in needs it; chat works without a database.
+
+- MONGO_URI set: always MongoDB. If it can't be reached, sign-in fails. It never quietly
+  switches to another database, which would make existing accounts seem to disappear.
+- MONGO_URI not set: JSON files in this folder, for local development.
+- MONGO_URI not set and the disk is read-only (as on Vercel): both collections are None and
+  auth.py answers 503.
+"""
+
 import json
-from pymongo import MongoClient
+import os
+
 from dotenv import load_dotenv
+from pymongo import MongoClient
+from pymongo.errors import ConfigurationError, PyMongoError
 
 # Load environment variables
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI")
-USE_LOCAL_DB = False
-users_collection = None
-otps_collection = None
-rate_limits_collection = None
-db = None
+MONGO_URI = os.getenv("MONGO_URI", "")
 
-# Check if MONGO_URI is a placeholder or unconfigured
-if not MONGO_URI or "example.mongodb.net" in MONGO_URI or MONGO_URI == "your_mongodb_atlas_connection_string":
-    print("MONGO_URI is unconfigured or a placeholder. Falling back to local JSON database.")
-    USE_LOCAL_DB = True
-else:
-    try:
-        # Connect with a 2-second timeout to fail fast if connection or credentials are wrong
-        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=2000)
-        client.server_info()  # Trigger connection check
-        try:
-            db = client.get_default_database()
-        except Exception:
-            db = client["padho_db"]
-            
-        users_collection = db["users"]
-        otps_collection = db["otps"]
-        rate_limits_collection = db["rate_limits"]
-        
-        users_collection.create_index("email", unique=True)
-        otps_collection.create_index("created_at", expireAfterSeconds=300)
-        print("Connected to MongoDB successfully and verified indexes.")
-    except Exception as e:
-        print(f"MongoDB connection failed. Falling back to local JSON database simulation.")
-        USE_LOCAL_DB = True
 
 class LocalCollection:
     def __init__(self, filename):
@@ -126,7 +109,31 @@ class LocalCollection:
         """No-op for local collection compatibility."""
         pass
 
-if USE_LOCAL_DB:
-    users_collection = LocalCollection("local_users.json")
-    otps_collection = LocalCollection("local_otps.json")
-    rate_limits_collection = LocalCollection("local_rate_limits.json")
+
+users_collection = None
+otps_collection = None
+
+if MONGO_URI and MONGO_URI != "your_mongodb_atlas_connection_string":
+    # 2-second timeout, so a wrong address fails fast
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=2000)
+    try:
+        db = client.get_default_database()
+    except ConfigurationError:  # no database name in the connection string
+        db = client["padho_db"]
+
+    users_collection = db["users"]
+    otps_collection = db["otps"]
+    try:
+        users_collection.create_index("email", unique=True)
+        otps_collection.create_index("created_at", expireAfterSeconds=300)
+        print("Connected to MongoDB successfully and verified indexes.")
+    except PyMongoError as e:
+        print(f"[ERROR] MongoDB is not reachable, so sign-in will fail: {type(e).__name__}")
+else:
+    try:
+        users_collection = LocalCollection("local_users.json")
+        otps_collection = LocalCollection("local_otps.json")
+        print("MONGO_URI is not set. Using the local JSON database.")
+    except OSError:
+        users_collection = None
+        print("MONGO_URI is not set and the disk is read-only. Sign-in is switched off.")

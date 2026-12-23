@@ -1,639 +1,413 @@
-import { Router } from '@angular/router';
-import { Component, ViewChild, ElementRef, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonHeader, IonToolbar, IonFooter } from '@ionic/angular/standalone';
+import { Router } from '@angular/router';
+import {
+  IonContent, IonHeader, IonToolbar, IonTitle,
+  IonFooter, IonButtons, ToastController
+} from '@ionic/angular/standalone';
 
-interface ReligionAnswer { answer: string; source: string; }
+import { environment } from '../../environments/environment';
+import { LANGUAGES, Language } from '../languages';
+import { PERSPECTIVES, Perspective } from '../perspectives';
+import { FormatAnswerPipe, toPlainText } from './format-answer';
 
-interface CounterState { open: boolean; text: string; loading: boolean; }
+// ── Types ──────────────────────────────────────────────────────────────────
 
-interface ChatMessage {
-  role: 'user' | 'ai' | 'loading' | 'founder' | 'counter-answer' | 'counter-user' | 'counter-loading';
-  content?: string;
-  question?: string;
-  answers?: { [key: string]: ReligionAnswer };
-  expanded?: { [key: string]: boolean };
-  counterStates?: { [key: string]: CounterState };
-  bookmarked?: { [key: string]: boolean };
+interface Message {
+  role: 'user' | 'model';
+  text: string;
+  challenge?: boolean;      // User message sent with the Challenge button
+  question?: string;        // What a model message answers; the title in the bookmarks list
+  failed?: boolean;         // Error message instead of an answer
+  rtl?: boolean;            // Answer in a language written from right to left
   religionName?: string;
-  icon?: string;
-  iconClass?: string;
-  source?: string;
-  replyText?: string;       // ← ADD THIS LINE
-  replyLoading?: boolean;   // ← ADD THIS LINE
+  religionSymbol?: string;
 }
 
-interface Religion { key: string; name: string; subtitle: string; icon: string; iconClass: string; }
+// ── Constants ──────────────────────────────────────────────────────────────
+
+const HISTORY_KEY    = 'pasi_history';
+const LANG_KEY       = 'pasi_lang';
+const BOOKMARK_KEY   = 'pasi_bookmarks';
+const MAX_TURN_CHARS = 30000;  // Same limit as ChatTurn in the backend's models.py
+
+// The website's address, for shared links. The phone app has it in environment.apiUrl.
+const SITE_URL       = environment.apiUrl || window.location.origin;
+
+// ── Component ──────────────────────────────────────────────────────────────
 
 @Component({
   selector: 'app-home',
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonFooter],
+  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, IonFooter, IonButtons, FormatAnswerPipe],
 })
-export class HomePage implements OnInit, OnDestroy, AfterViewInit {
+export class HomePage implements OnInit, OnDestroy {
 
-  @ViewChild(IonContent) content!: IonContent;
-  @ViewChild('inputRef') inputRef!: ElementRef<HTMLTextAreaElement>;
-  @ViewChild('shaderCanvas') shaderCanvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chatContent') chatContent!: IonContent;
+  @ViewChild('chatInput') chatInput!: ElementRef<HTMLTextAreaElement>;
 
-  private animationFrameId?: number;
-  private glContext?: WebGL2RenderingContext | null;
-  private glProgram?: WebGLProgram | null;
+  // ── State ────────────────────────────────────────────────────────────────
 
-  userText = '';
-  isLoading = false;
-  showSplash = true;
-  showBookmarks = false;
-  dailyVerse = '';
-  messages: ChatMessage[] = [];
-selectedLanguage = 'English';
-langDropdownOpen = false;
-showHistory = false;
-showMenu = false;
-showAboutSubmenu = false;
+  messages: Message[]    = [];
+  userInput              = '';
+  isLoading              = false;
+  isOffline              = false;
+  inputFocused           = false;
+  challengeEnabled       = false;
+  private request?: AbortController;  // The question being answered
 
-toggleMenu() {
-  this.showMenu = !this.showMenu;
-  if (!this.showMenu) this.showAboutSubmenu = false;
-}
+  // Religion
+  religions              = PERSPECTIVES;
+  selectedReligion       = 'all';
 
-toggleAboutSubmenu() {
-  this.showAboutSubmenu = !this.showAboutSubmenu;
-}
+  // Language
+  languages              = LANGUAGES;
+  selectedLang: Language = LANGUAGES[0];
+  showLangMenu           = false;
+  langSearch             = '';
 
-closeMenu() {
-  this.showMenu = false;
-  this.showAboutSubmenu = false;
-}
+  // Menus / panels
+  showMenu               = false;
+  showHistory            = false;
+  showBookmarks          = false;
 
-goToFounder() {
-  this.closeMenu();
-  this.router.navigate(['/about']);
-}
+  // History
+  historyItems: string[] = [];
 
-goToLogin() {
-  this.closeMenu();
-  this.router.navigate(['/login']);
-}
-chatHistory: { id: string; question: string; date: string; messages: ChatMessage[] }[] = [];
+  // Bookmarks
+  bookmarks: Message[]   = [];
+  openBookmark?: Message;             // The one shown in full
 
-readonly INDIAN_LANGUAGES = [
-  'English', 'Hindi', 'Bengali', 'Telugu', 'Marathi', 'Tamil',
-  'Gujarati', 'Urdu', 'Kannada', 'Odia', 'Malayalam', 'Punjabi',
-  'Assamese', 'Maithili', 'Sanskrit', 'Nepali', 'Sindhi', 'Dogri',
-  'Manipuri', 'Bodo', 'Konkani', 'Kashmiri', 'Santali', 'Mizo', 'Tulu'
-];
-  // SECURITY: API key removed from frontend — all calls go through backend proxy
-  private readonly BACKEND_API_URL = '';
-  private readonly FOUNDER_NAME = 'Tenzin Wangchu Khongsai';
-  private readonly FOUNDER_BIO = `Tenzin Wangchu Khongsai is a Computer Science and Engineering student at SIMATS and is also pursuing a BS in Data Science and Applications from IIT Madras. He has a strong interest in Artificial Intelligence, Edge Computing, and building real-world technology solutions. His work focuses on areas like energy optimization, smart systems, and Edge AI-based control techniques. Tenzin has been actively involved in research-oriented projects, including renewable energy load management and energy-efficient data center systems. Beyond academics, he participates in Model United Nations (MUN), showcasing his communication, analytical thinking, and leadership skills. He is driven by curiosity and aims to create impactful and practical innovations through technology.`;
+  // Network listener
+  private onlineHandler  = () => { this.isOffline = false; };
+  private offlineHandler = () => { this.isOffline = true; };
 
-  private readonly FOUNDER_TRIGGERS = [
-    'who made', 'who created', 'who built', 'who is the founder', 'who developed',
-    'about the app', 'about this app', 'tenzin', 'founder', 'developer', 'creator',
-    'made this', 'built this', 'who are you', 'who owns', 'padho aur shikho', 'india.faith'
-  ];
+  constructor(private router: Router, private toasts: ToastController) {}
 
-  private readonly DAILY_VERSES = [
-    '"The soul is never born nor dies." — Bhagavad Gita 2.20',
-    '"Indeed, with hardship comes ease." — Quran 94:6',
-    '"Be still and know that I am God." — Psalm 46:10',
-    '"Peace comes from within. Do not seek it without." — Buddha',
-    '"The beginning of wisdom is the fear of the Lord." — Proverbs 9:10',
-    '"Waheguru is the Doer, the Cause of causes." — Guru Granth Sahib, Ang 1',
-    '"Truth is the highest virtue." — Tattvartha Sutra 1.1',
-    '"Good thoughts, good words, good deeds." — Avesta, Yasna 33',
-  ];
+  // ── Lifecycle ────────────────────────────────────────────────────────────
 
-religions: Religion[] = [
-  { key: 'islam',          name: 'Islam',          subtitle: 'Quran & Hadith',        icon: '☪',  iconClass: 'ri-islam'          },
-  { key: 'hinduism',       name: 'Hinduism',       subtitle: 'Vedas, Gita & Puranas', icon: 'ॐ',  iconClass: 'ri-hinduism'       },
-  { key: 'christianity',   name: 'Christianity',   subtitle: 'Holy Bible',            icon: '✝',  iconClass: 'ri-christianity'   },
-  { key: 'buddhism',       name: 'Buddhism',       subtitle: 'Dhammapada & Suttas',   icon: '☸',  iconClass: 'ri-buddhism'       },
-  { key: 'judaism',        name: 'Judaism',        subtitle: 'Torah & Talmud',        icon: '✡',  iconClass: 'ri-judaism'        },
-  { key: 'sikhism',        name: 'Sikhism',        subtitle: 'Guru Granth Sahib',     icon: '☬',  iconClass: 'ri-sikhism'        },
-  { key: 'zoroastrianism', name: 'Zoroastrianism', subtitle: 'Avesta & Gathas',       icon: '🔥', iconClass: 'ri-zoroastrianism' },
-  { key: 'jainism',        name: 'Jainism',        subtitle: 'Agamas & Sutras',       icon: '⚙',  iconClass: 'ri-jainism'        },
-  { key: 'science',        name: 'Science',        subtitle: 'Psychology & Research', icon: '🧠', iconClass: 'ri-science'        },
-];
-showAppInfo() {
-  this.closeMenu();
-  this.router.navigate(['/app-info']);
-}
-
-shareApp() {
-  const text = `📖 Padho Aur Shikho India.faith\n\nGet wisdom from 8 world religions on any question of life!\n\nDownload now: https://padhoaurshikho.india.faith`;
-  if (navigator.share) {
-    navigator.share({ title: 'Padho Aur Shikho India.faith', text });
-  } else {
-    navigator.clipboard.writeText(text);
-    alert('App link copied!');
-  }
- }
- goToPrivacy() { this.router.navigate(['/privacy']); } 
-  constructor(private router: Router) {}
-
-ngOnInit() {
-  this.dailyVerse = this.DAILY_VERSES[Math.floor(Math.random() * this.DAILY_VERSES.length)];
-  setTimeout(() => {
-    this.cleanupShader();
-    this.showSplash = false;
-  }, 3000);
-  this.loadHistory();
-}
-
-ngAfterViewInit() {
-  if (this.shaderCanvasRef?.nativeElement) {
-    this.initShader(this.shaderCanvasRef.nativeElement);
-  }
-}
-
-ngOnDestroy() {
-  this.cleanupShader();
-}
-
-private initShader(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2');
-  if (!gl) {
-    console.warn('WebGL2 not supported');
-    return;
-  }
-  this.glContext = gl;
-
-  const vsSource = `#version 300 es
-    in vec4 position;
-    void main() {
-      gl_Position = position;
-    }`;
-
-  const fsSource = `#version 300 es
-    precision highp float;
-    out vec4 O;
-    uniform vec2 resolution;
-    uniform float time;
-    #define FC gl_FragCoord.xy
-    #define T time
-    #define R resolution
-    #define MN min(R.x,R.y)
-    float rnd(vec2 p) {
-      p=fract(p*vec2(12.9898,78.233));
-      p+=dot(p,p+34.56);
-      return fract(p.x*p.y);
-    }
-    float noise(in vec2 p) {
-      vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f);
-      float a=rnd(i), b=rnd(i+vec2(1,0)), c=rnd(i+vec2(0,1)), d=rnd(i+1.);
-      return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
-    }
-    float fbm(vec2 p) {
-      float t=.0, a=1.; mat2 m=mat2(1.,-.5,.2,1.2);
-      for (int i=0; i<5; i++) {
-        t+=a*noise(p); p*=2.*m; a*=.5;
-      }
-      return t;
-    }
-    float clouds(vec2 p) {
-      float d=1., t=.0;
-      for (float i=.0; i<3.; i++) {
-        float a=d*fbm(i*10.+p.x*.2+.2*(1.+i)*p.y+d+i*i+p);
-        t=mix(t,d,a); d=a; p*=2./(i+1.);
-      }
-      return t;
-    }
-    void main(void) {
-      vec2 uv=(FC-.5*R)/MN,st=uv*vec2(2,1);
-      vec3 col=vec3(0);
-      float bg=clouds(vec2(st.x+T*.5,-st.y));
-      uv*=1.-.3*(sin(T*.2)*.5+.5);
-      for (float i=1.; i<12.; i++) {
-        uv+=.1*cos(i*vec2(.1+.01*i, .8)+i*i+T*.5+.1*uv.x);
-        vec2 p=uv;
-        float d=length(p);
-        col+=.00125/d*(cos(sin(i)*vec3(1,2,3))+1.);
-        float b=noise(i+p+bg*1.731);
-        col+=.002*b/length(max(p,vec2(b*p.x*.02,p.y)));
-        col=mix(col,vec3(bg*.25,bg*.137,bg*.05),d);
-      }
-      O=vec4(col,1);
-    }`;
-
-  const vs = gl.createShader(gl.VERTEX_SHADER);
-  const fs = gl.createShader(gl.FRAGMENT_SHADER);
-  if (!vs || !fs) return;
-
-  gl.shaderSource(vs, vsSource);
-  gl.compileShader(vs);
-  if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
-    console.error('VS Error', gl.getShaderInfoLog(vs));
-    return;
+  ngOnInit() {
+    this.isOffline = !navigator.onLine;
+    window.addEventListener('online',  this.onlineHandler);
+    window.addEventListener('offline', this.offlineHandler);
+    this.loadLangPreference();
+    this.loadHistoryItems();
+    this.loadBookmarks();
   }
 
-  gl.shaderSource(fs, fsSource);
-  gl.compileShader(fs);
-  if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
-    console.error('FS Error', gl.getShaderInfoLog(fs));
-    return;
+  ngOnDestroy() {
+    window.removeEventListener('online',  this.onlineHandler);
+    window.removeEventListener('offline', this.offlineHandler);
   }
 
-  const program = gl.createProgram();
-  if (!program) return;
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error('Program link error', gl.getProgramInfoLog(program));
-    return;
-  }
-  this.glProgram = program;
+  // ── Computed ──────────────────────────────────────────────────────────────
 
-  const vertices = new Float32Array([-1, 1, -1, -1, 1, 1, 1, -1]);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-
-  const positionLoc = gl.getAttribLocation(program, 'position');
-  gl.enableVertexAttribArray(positionLoc);
-  gl.vertexAttribPointer(positionLoc, 2, gl.FLOAT, false, 0, 0);
-
-  const resolutionLoc = gl.getUniformLocation(program, 'resolution');
-  const timeLoc = gl.getUniformLocation(program, 'time');
-
-  const render = (now: number) => {
-    if (!this.glContext || !this.glProgram) return;
-
-    const dpr = Math.max(1, 0.5 * window.devicePixelRatio);
-    const width = canvas.clientWidth * dpr;
-    const height = canvas.clientHeight * dpr;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-      gl.viewport(0, 0, width, height);
-    }
-
-    gl.useProgram(program);
-    gl.uniform2f(resolutionLoc, canvas.width, canvas.height);
-    gl.uniform1f(timeLoc, now * 0.001);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    this.animationFrameId = requestAnimationFrame(render);
-  };
-
-  this.animationFrameId = requestAnimationFrame(render);
-}
-
-private cleanupShader() {
-  if (this.animationFrameId) {
-    cancelAnimationFrame(this.animationFrameId);
-    this.animationFrameId = undefined;
-  }
-  if (this.glContext && this.glProgram) {
-    this.glContext.deleteProgram(this.glProgram);
-    this.glProgram = null;
-  }
-  this.glContext = null;
-}
-  // ── Helpers ─────────────────────────────────────────────────────────────────
-  isExpanded(msg: ChatMessage, key: string): boolean {
-    return msg.expanded ? !!msg.expanded[key] : false;
+  get currentReligion(): Perspective | undefined {
+    return this.religions.find(r => r.id === this.selectedReligion);
   }
 
-  getAnswer(msg: ChatMessage, key: string): string {
-    return msg.answers && msg.answers[key] ? msg.answers[key].answer : '';
+  get filteredLanguages(): Language[] {
+    if (!this.langSearch.trim()) return this.languages;
+    const q = this.langSearch.toLowerCase();
+    return this.languages.filter(l =>
+      l.name.toLowerCase().includes(q) || l.native.toLowerCase().includes(q)
+    );
   }
 
-  getSource(msg: ChatMessage, key: string): string {
-    return msg.answers && msg.answers[key] ? msg.answers[key].source : '';
-  }
+  // ── Religion ──────────────────────────────────────────────────────────────
 
-  isCounterOpen(msg: ChatMessage, key: string): boolean {
-    return msg.counterStates ? !!msg.counterStates[key]?.open : false;
-  }
-
-  getCounterState(msg: ChatMessage, key: string): CounterState {
-    if (!msg.counterStates) msg.counterStates = {};
-    if (!msg.counterStates[key]) msg.counterStates[key] = { open: false, text: '', loading: false };
-    return msg.counterStates[key];
-  }
-
-  isBookmarked(msg: ChatMessage, key: string): boolean {
-    return msg.bookmarked ? !!msg.bookmarked[key] : false;
-  }
-
-  toggleCard(msg: ChatMessage, key: string) {
-    if (msg.expanded) msg.expanded[key] = !msg.expanded[key];
-  }
-
-  toggleCounterInput(msg: ChatMessage, key: string) {
-    const state = this.getCounterState(msg, key);
-    state.open = !state.open;
-  }
-
-  toggleBookmark(msg: ChatMessage, key: string) {
-    if (!msg.bookmarked) msg.bookmarked = {};
-    msg.bookmarked[key] = !msg.bookmarked[key];
-  }
-
-  toggleBookmarksView() { this.showBookmarks = !this.showBookmarks; }
-  hasAiMessages(): boolean {
-  return this.messages.some(m => m.role === 'ai');
-}
-  trackByKey(index: number, rel: Religion): string {
-  return rel?.key ?? String(index);
-  }
-  shareAnswer(msg: ChatMessage, key: string, relName: string) {
-    const text = `📖 ${relName} on "${msg.question}":\n\n${this.getAnswer(msg, key)}\n\nSource: ${this.getSource(msg, key)}\n\n— Padho Aur Shikho India.faith`;
-    if (navigator.share) {
-      navigator.share({ title: 'Padho Aur Shikho India.faith', text });
-    } else {
-      navigator.clipboard.writeText(text);
-      alert('Copied to clipboard!');
-    }
-  }
-
-  sendChip(text: string) { this.userText = text; this.handleSend(); }
-
-  onEnter(event: Event) {
-    const ke = event as KeyboardEvent;
-    if (!ke.shiftKey) { event.preventDefault(); this.handleSend(); }
-  }
-
-  autoGrow(event: Event) {
-    const el = event.target as HTMLTextAreaElement;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-  }
-
-  // ── Main Send ────────────────────────────────────────────────────────────────
-  async handleSend() {
-    const q = this.userText.trim();
-    if (!q || this.isLoading) return;
-
-    this.userText = '';
-    this.isLoading = true;
-    if (this.inputRef?.nativeElement) this.inputRef.nativeElement.style.height = 'auto';
-
-    this.messages.push({ role: 'user', content: q });
-
-    const lower = q.toLowerCase();
-    if (this.FOUNDER_TRIGGERS.some(t => lower.includes(t))) {
-      this.isLoading = false;
-      this.messages.push({
-        role: 'founder',
-        content: `${this.FOUNDER_NAME} is the founder of Padho Aur Shikho India.faith.\n\n${this.FOUNDER_BIO}`,
-      });
-      this.scrollToBottom();
-      return;
-    }
-
-    const loadingMsg: ChatMessage = { role: 'loading' };
-    this.messages.push(loadingMsg);
-    this.scrollToBottom();
-
-    try {
-      const answers = await this.fetchReligiousAnswers(q);
-      const idx = this.messages.indexOf(loadingMsg);
-      if (idx > -1) this.messages.splice(idx, 1);
-
-      const expanded: { [key: string]: boolean } = {};
-      const counterStates: { [key: string]: CounterState } = {};
-      const bookmarked: { [key: string]: boolean } = {};
-      this.religions.forEach((r, i) => {
-        expanded[r.key] = i === 0;
-        counterStates[r.key] = { open: false, text: '', loading: false };
-        bookmarked[r.key] = false;
-      });
-      this.messages.push({ role: 'ai', question: q, answers, expanded, counterStates, bookmarked });
-this.saveToHistory(q);
- } catch (err: any) {
-  console.error('Gemini Error:', err);
-  const idx = this.messages.indexOf(loadingMsg);
-  if (idx > -1) this.messages.splice(idx, 1);
-
-  // Friendly error messages
-  let errorMsg = 'Unable to fetch wisdom. Please try again.';
-  if (err.message === 'NO_INTERNET') {
-    errorMsg = '📡 No internet connection. Please check your network and try again.';
-  } else if (err.message === 'TIMEOUT') {
-    errorMsg = '⏱ The sacred texts are taking too long to respond. Please try again.';
-  }
-
-  const expanded: { [key: string]: boolean } = {};
-  const errorAnswers: { [key: string]: ReligionAnswer } = {};
-  const counterStates: { [key: string]: CounterState } = {};
-  const bookmarked: { [key: string]: boolean } = {};
-  this.religions.forEach((r, i) => {
-    expanded[r.key] = i === 0;
-    errorAnswers[r.key] = { answer: errorMsg, source: '' };
-    counterStates[r.key] = { open: false, text: '', loading: false };
-    bookmarked[r.key] = false;
-  });
-  this.messages.push({ role: 'ai', question: q, answers: errorAnswers, expanded, counterStates, bookmarked });
-}
-
+  selectReligion(id: string) {
+    this.selectedReligion = id;
+    // Reset conversation when switching perspective, and drop an answer still on its way
+    this.request?.abort();
+    this.messages = [];
     this.isLoading = false;
-    this.scrollToBottom();
+    this.challengeEnabled = false;
   }
 
-  // ── Counter Send ─────────────────────────────────────────────────────────────
-  async sendCounter(aiMsg: ChatMessage, rel: Religion) {
-    const state = this.getCounterState(aiMsg, rel.key);
-    const counterQ = state.text.trim();
-    if (!counterQ || state.loading) return;
+  // ── Language ──────────────────────────────────────────────────────────────
 
-    const originalAnswer = this.getAnswer(aiMsg, rel.key);
-    const originalQuestion = aiMsg.question || '';
-
-    this.messages.push({ role: 'counter-user', content: counterQ, religionName: rel.name });
-
-    const counterLoader: ChatMessage = { role: 'counter-loading', religionName: rel.name, icon: rel.icon, iconClass: rel.iconClass };
-    this.messages.push(counterLoader);
-    state.text = ''; state.open = false; state.loading = true;
-    this.scrollToBottom();
-
-    try {
-      const result = await this.fetchCounterAnswer(rel.name, originalQuestion, originalAnswer, counterQ);
-      const idx = this.messages.indexOf(counterLoader);
-      if (idx > -1) this.messages.splice(idx, 1);
-      this.messages.push({ role: 'counter-answer', religionName: rel.name, icon: rel.icon, iconClass: rel.iconClass, content: result.answer, source: result.source });
-    } catch (err) {
-      const idx = this.messages.indexOf(counterLoader);
-      if (idx > -1) this.messages.splice(idx, 1);
-      this.messages.push({ role: 'counter-answer', religionName: rel.name, icon: rel.icon, iconClass: rel.iconClass, content: 'Unable to fetch response. Please try again.', source: '' });
-    }
-
-   state.loading = false;
-    this.scrollToBottom();
-  }  // ← end of sendCounter()
-
-  // ── Follow Up Debate ──────────────────────────────────────────────────────
-  async sendFollowUp(counterMsg: ChatMessage) {
-    const followUpQ = counterMsg.replyText?.trim();
-    if (!followUpQ || counterMsg.replyLoading) return;
-
-    counterMsg.replyLoading = true;
-    const prevAnswer = counterMsg.content || '';
-    const relName = counterMsg.religionName || '';
-
-    this.messages.push({
-      role: 'counter-user',
-      content: followUpQ,
-      religionName: relName,
-    });
-
-    const loader: ChatMessage = {
-      role: 'counter-loading',
-      religionName: relName,
-      icon: counterMsg.icon,
-      iconClass: counterMsg.iconClass,
-    };
-    this.messages.push(loader);
-    counterMsg.replyText = '';
-    this.scrollToBottom();
-
-    try {
-      const result = await this.fetchCounterAnswer(relName, prevAnswer, prevAnswer, followUpQ);
-      const idx = this.messages.indexOf(loader);
-      if (idx > -1) this.messages.splice(idx, 1);
-      this.messages.push({
-        role: 'counter-answer',
-        religionName: relName,
-        icon: counterMsg.icon,
-        iconClass: counterMsg.iconClass,
-        content: result.answer,
-        source: result.source,
-        replyText: '',
-        replyLoading: false,
-      });
-    } catch (err) {
-      const idx = this.messages.indexOf(loader);
-      if (idx > -1) this.messages.splice(idx, 1);
-      this.messages.push({
-        role: 'counter-answer',
-        religionName: relName,
-        icon: counterMsg.icon,
-        iconClass: counterMsg.iconClass,
-        content: 'Unable to fetch response. Please try again.',
-        source: '',
-        replyText: '',
-        replyLoading: false,
-      });
-    }
-
-    counterMsg.replyLoading = false;
-    this.scrollToBottom();
-  }  
-
-  // ── Backend Proxy: Main ──────────────────────────────────────────────────────
-  private async fetchReligiousAnswers(question: string): Promise<{ [key: string]: ReligionAnswer }> {
-    if (!navigator.onLine) throw new Error('NO_INTERNET');
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-    let response: Response;
-    try {
-      response = await fetch(`${this.BACKEND_API_URL}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        signal: controller.signal,
-        body: JSON.stringify({ question, language: this.selectedLanguage })
-      });
-    } catch (fetchErr: any) {
-      clearTimeout(timeoutId);
-      if (fetchErr.name === 'AbortError') throw new Error('TIMEOUT');
-      throw fetchErr;
-    }
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.answers;
+  toggleLangMenu() {
+    const open = !this.showLangMenu;
+    this.closeMenus();
+    this.showLangMenu = open;
+    this.langSearch   = '';
   }
 
-  // ── Backend Proxy: Counter ───────────────────────────────────────────────────
-  private async fetchCounterAnswer(religionName: string, originalQuestion: string, originalAnswer: string, counterQuestion: string): Promise<ReligionAnswer> {
-    const response = await fetch(`${this.BACKEND_API_URL}/api/chat/counter`, {
-      method: 'POST',
+  selectLang(lang: Language) {
+    this.selectedLang  = lang;
+    this.showLangMenu  = false;
+    this.langSearch    = '';
+    try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch {}
+  }
+
+  private loadLangPreference() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LANG_KEY) || 'null');
+      this.selectedLang = LANGUAGES.find(l => l.code === saved?.code) ?? LANGUAGES[0];
+    } catch {}
+  }
+
+  // ── Menu ──────────────────────────────────────────────────────────────────
+
+  toggleMenu() {
+    const open = !this.showMenu;
+    this.closeMenus();
+    this.showMenu = open;
+  }
+
+  private closeMenus() {
+    this.showMenu = this.showLangMenu = this.showHistory = this.showBookmarks = false;
+  }
+
+  // ── History ───────────────────────────────────────────────────────────────
+
+  toggleHistory() {
+    const open = !this.showHistory;
+    this.closeMenus();
+    this.showHistory = open;
+    this.loadHistoryItems();
+  }
+
+  private loadHistoryItems() {
+    try {
+      const saved = localStorage.getItem(HISTORY_KEY);
+      this.historyItems = saved ? JSON.parse(saved) : [];
+    } catch {
+      this.historyItems = [];
+    }
+  }
+
+  private saveToHistory(question: string) {
+    try {
+      const items: string[] = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      const filtered = items.filter(i => i !== question);
+      filtered.unshift(question);
+      const trimmed = filtered.slice(0, 50);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+      this.historyItems = trimmed;
+    } catch {}
+  }
+
+  loadHistory(item: string) {
+    this.userInput = item;
+    this.showHistory = false;
+    this.autoGrow();
+  }
+
+  clearHistory() {
+    try { localStorage.removeItem(HISTORY_KEY); } catch {}
+    this.historyItems = [];
+  }
+
+  // ── Suggestions ───────────────────────────────────────────────────────────
+
+  useSuggestion(s: string) {
+    this.userInput = s;
+    this.sendMessage();
+  }
+
+  // ── Messaging ─────────────────────────────────────────────────────────────
+
+  sendMessage() {
+    const text = this.userInput.trim();
+    if (!text || this.isLoading) return;
+
+    this.userInput = '';
+    this.autoGrow();
+    this.saveToHistory(text);
+    this.ask(text);
+  }
+
+  challengeAnswer() {
+    if (!this.isLoading) this.ask('Challenge this answer', true);
+  }
+
+  /** Asks the last question again after an error. */
+  retry() {
+    const [question] = this.messages.splice(-2);  // the question and its error message
+    this.ask(question.text, question.challenge);
+  }
+
+  private async ask(question: string, challenge = false) {
+    const religion = this.currentReligion;
+    if (!religion) return;
+
+    const history  = this.answeredMessages();
+    const title    = challenge ? `Challenge: ${this.messages[this.messages.length - 1].question}` : question;
+    const request  = this.request = new AbortController();
+
+    this.messages.push({ role: 'user', text: question, challenge });
+    this.isLoading        = true;
+    this.challengeEnabled = false;
+    this.scrollToBottom();
+
+    const reply: Message = { role: 'model', text: '', religionName: religion.name, religionSymbol: religion.symbol };
+    try {
+      reply.text = await this.fetchAnswer({
+        question, challenge, history,
+        perspective: religion.id,
+        language:    this.selectedLang.name,
+      }, request.signal);
+      reply.question = title;
+      reply.rtl      = this.selectedLang.rtl;
+    } catch (err: any) {
+      reply.text   = err.message;
+      reply.failed = true;
+    }
+    if (request.signal.aborted) return;  // the perspective was switched while waiting
+
+    this.messages.push(reply);
+    this.isLoading        = false;
+    this.challengeEnabled = !challenge && !reply.failed;
+    this.scrollToLastMessage();
+  }
+
+  /** The last 3 answered questions with their answers, so Gemini can follow the conversation. */
+  private answeredMessages() {
+    return this.messages
+      .filter((m, i) => !m.failed && !this.messages[i + 1]?.failed)
+      .slice(-6)
+      .map(m => ({ role: m.role, text: m.text.slice(0, MAX_TURN_CHARS) }));
+  }
+
+  /** Gets an answer from our backend, which holds the Gemini key. Throws messages meant for the user. */
+  private async fetchAnswer(body: object, signal: AbortSignal): Promise<string> {
+    const res = await fetch(`${environment.apiUrl}/api/chat`, {
+      method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        religion_name: religionName,
-        original_question: originalQuestion,
-        original_answer: originalAnswer,
-        counter_question: counterQuestion
-      })
+      body:    JSON.stringify(body),
+      signal,
+    }).catch(() => null);
+    if (!res) throw new Error('Could not reach the server. Please check your internet connection and try again.');
+
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.answer) return data.answer;
+    throw new Error(typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Please try again.');
+  }
+
+  // ── Bookmarks ─────────────────────────────────────────────────────────────
+
+  toggleBookmarks() {
+    const open = !this.showBookmarks;
+    this.closeMenus();
+    this.showBookmarks = open;
+    this.loadBookmarks();
+  }
+
+  isBookmarked(msg: Message): boolean {
+    return this.bookmarks.some(b => b.text === msg.text);
+  }
+
+  toggleBookmark(msg: Message) {
+    this.loadBookmarks();  // another tab may have changed them
+    const saved = this.isBookmarked(msg);
+    const bookmarks = saved
+      ? this.bookmarks.filter(b => b.text !== msg.text)
+      : [msg, ...this.bookmarks].slice(0, 100);
+    try {
+      localStorage.setItem(BOOKMARK_KEY, JSON.stringify(bookmarks));
+      this.bookmarks = bookmarks;
+      this.toast(saved ? 'Bookmark removed' : 'Bookmark saved');
+    } catch {
+      this.toast('Could not save the bookmark');
+    }
+  }
+
+  private loadBookmarks() {
+    try {
+      this.bookmarks = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '[]');
+    } catch {
+      this.bookmarks = [];
+    }
+  }
+
+  // ── Clipboard / Share ─────────────────────────────────────────────────────
+
+  copyAnswer(text: string) {
+    this.copy(toPlainText(text), 'Answer copied');
+  }
+
+  shareAnswer(text: string) {
+    const plain = toPlainText(text);
+    if (navigator.share) {
+      navigator.share({
+        title: 'Padho Aur Shikho India.faith',
+        text:  plain.length > 300 ? plain.slice(0, 300).trimEnd() + '…' : plain,
+        url:   SITE_URL,
+      }).catch(() => {});
+    } else {
+      this.copyAnswer(text);
+    }
+  }
+
+  shareApp() {
+    if (navigator.share) {
+      navigator.share({
+        title: 'Padho Aur Shikho India.faith',
+        text:  'Get wisdom from 8 religions + Science with scripture citations',
+        url:   SITE_URL,
+      }).catch(() => {});
+    } else {
+      this.copy(SITE_URL, 'Link copied');
+    }
+  }
+
+  private async copy(text: string, message: string) {
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // fallback for older Android WebViews
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    this.toast(copied ? message : 'Could not copy');
+  }
+
+  private async toast(message: string) {
+    const toast = await this.toasts.create({ message, duration: 1500, positionAnchor: 'chat-footer' });
+    await toast.present();
+  }
+
+  // ── Navigation ────────────────────────────────────────────────────────────
+
+  goToInfo()    { this.router.navigate(['/app-info']);  }
+  goToPrivacy() { this.router.navigate(['/privacy']);   }
+
+  // ── Input helpers ─────────────────────────────────────────────────────────
+
+  onEnter(event: KeyboardEvent) {
+    // While composing, Enter confirms a word typed with an Indian-language keyboard
+    if (!event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      this.sendMessage();
+    }
+  }
+
+  /** Makes the text box as tall as its text, once Angular has put the text in it. */
+  autoGrow() {
+    setTimeout(() => {
+      const ta = this.chatInput.nativeElement;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, 100) + 'px';
     });
-
-    if (!response.ok) throw new Error(`Counter API error: ${response.status}`);
-
-    const data = await response.json();
-    return {
-      answer: typeof data.answer === 'string' ? data.answer : 'Unable to fetch response.',
-      source: typeof data.source === 'string' ? data.source : ''
-    };
   }
 
-  // ── Navigation ───────────────────────────────────────────────
-goToAbout() { this.router.navigate(['/about']); }
-
-// ── Language ─────────────────────────────────────────────
-toggleLangDropdown(event: Event) {
-  event.stopPropagation();
-  this.langDropdownOpen = !this.langDropdownOpen;
-}
-
-selectLanguage(lang: string) {
-  this.selectedLanguage = lang;
-  this.langDropdownOpen = false;
-}
-
-onLanguageChange(event: Event) {
-  this.selectedLanguage = (event.target as HTMLSelectElement).value;
-}
-
-// ── Chat History ─────────────────────────────────────────────
-saveToHistory(question: string) {
-  const entry = {
-    id: Date.now().toString(),
-    question: question.substring(0, 60) + (question.length > 60 ? '...' : ''),
-    date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
-    messages: [...this.messages]
-  };
-  this.chatHistory.unshift(entry);
-  if (this.chatHistory.length > 10) this.chatHistory.pop();
-  localStorage.setItem('padho_history', JSON.stringify(this.chatHistory));
-}
-
-loadHistory() {
-  const saved = localStorage.getItem('padho_history');
-  if (saved) {
-    try { this.chatHistory = JSON.parse(saved); } catch { this.chatHistory = []; }
+  /** Long answers are read from the top, so show the start of the new one. */
+  private scrollToLastMessage() {
+    setTimeout(() => document.querySelector('.msg-row:last-child')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
-}
 
-loadHistoryEntry(entry: any) {
-  this.messages = entry.messages;
-  this.showHistory = false;
-  this.scrollToBottom();
-}
-
-clearHistory() {
-  this.chatHistory = [];
-  localStorage.removeItem('padho_history');
-}
-
-toggleHistory() { this.showHistory = !this.showHistory; }
-// fetchWithRetry removed — retry logic is now handled by the backend proxy
-
-  private scrollToBottom() {   // ← already exists
-    setTimeout(() => { if (this.content) this.content.scrollToBottom(300); }, 100);
+  private scrollToBottom() {
+    setTimeout(() => this.chatContent?.scrollToBottom(300), 80);
   }
 }

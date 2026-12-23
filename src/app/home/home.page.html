@@ -1,433 +1,305 @@
-<!-- ── Splash Screen ── -->
-<div class="splash-screen" *ngIf="showSplash">
-  <!-- WebGL Shader Background -->
-  <canvas #shaderCanvas class="splash-shader-canvas"></canvas>
-
-  <!-- Particle Star Field -->
-  <div class="splash-particles">
-    <div class="spark" *ngFor="let s of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]"
-         [class]="'spark-' + s"></div>
-  </div>
-
-  <div class="splash-content">
-
-    <!-- Sacred Mandala + Logo Core -->
-    <div class="sacred-core">
-
-      <!-- Outer Sacred Geometry Ring -->
-      <div class="mandala-ring mandala-outer"></div>
-      <div class="mandala-ring mandala-mid"></div>
-      <div class="mandala-ring mandala-inner"></div>
-
-      <!-- Orbiting Religious Symbols -->
-      <!-- Islam ☪ -->
-      <div class="sym-orbit orbit-1">
-        <div class="sym-dot sym-islam">☪</div>
-      </div>
-      <!-- Hinduism ॐ -->
-      <div class="sym-orbit orbit-2">
-        <div class="sym-dot sym-hinduism">ॐ</div>
-      </div>
-      <!-- Christianity ✝ -->
-      <div class="sym-orbit orbit-3">
-        <div class="sym-dot sym-christianity">✝</div>
-      </div>
-      <!-- Buddhism ☸ -->
-      <div class="sym-orbit orbit-4">
-        <div class="sym-dot sym-buddhism">☸</div>
-      </div>
-      <!-- Judaism ✡ -->
-      <div class="sym-orbit orbit-5">
-        <div class="sym-dot sym-judaism">✡</div>
-      </div>
-      <!-- Sikhism ☬ -->
-      <div class="sym-orbit orbit-6">
-        <div class="sym-dot sym-sikhism">☬</div>
-      </div>
-      <!-- Zoroastrianism 🔥 -->
-      <div class="sym-orbit orbit-7">
-        <div class="sym-dot sym-zoroastrianism">🔥</div>
-      </div>
-      <!-- Jainism ⚙ -->
-      <div class="sym-orbit orbit-8">
-        <div class="sym-dot sym-jainism">⚙</div>
-      </div>
-      <!-- Science 🧠 -->
-      <div class="sym-orbit orbit-9">
-        <div class="sym-dot sym-science">🧠</div>
-      </div>
-
-      <!-- Central Logo -->
-      <div class="splash-logo-core">
-        <div class="logo-glow-ring"></div>
-        <div class="logo-holder">
-          <img src="assets/logo.jpeg" class="splash-logo-img" alt="Logo" />
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Text Block -->
-    <div class="splash-text-block">
-      <h1 class="splash-title">Padho Aur Shikho</h1>
-      <div class="splash-domain">India<span>.faith</span></div>
-      <div class="splash-symbols-row">
-        <span class="ss ss1">☪</span>
-        <span class="ss ss2">ॐ</span>
-        <span class="ss ss3">✝</span>
-        <span class="ss ss4">☸</span>
-        <span class="ss ss5">✡</span>
-        <span class="ss ss6">☬</span>
-        <span class="ss ss7">🔥</span>
-        <span class="ss ss8">⚙</span>
-        <span class="ss ss9">🧠</span>
-      </div>
-      <div class="splash-tagline">Wisdom from Every Sacred Tradition</div>
-    </div>
-
-  </div>
+<!-- ── OFFLINE BANNER ──────────────────────────────────────────────────── -->
+<div class="offline-banner" *ngIf="isOffline">
+  <span class="offline-icon">&#9888;</span>
+  <span>No internet connection</span>
 </div>
 
-<!-- ── App (shown after splash) ── -->
-<ng-container *ngIf="!showSplash">
-
-<ion-header>
+<!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+<ion-header class="app-header" [class.has-offline]="isOffline">
   <ion-toolbar>
-    <div class="header-wrap">
-      <img src="assets/logo.jpeg" class="header-logo" alt="Logo" />
-      <div class="header-text">
-        <div class="header-title">Padho Aur Shikho</div>
-        <div class="header-domain">India<span class="dot">.faith</span></div>
-        <div class="header-sub">Wisdom from Every Sacred Tradition</div>
-      </div>
-     <div class="header-btns">
-  <button class="hbtn menu-btn" (click)="toggleMenu()">⋮</button>
-</div>
-    </div>
-    <div class="lang-row">
-      <div class="lang-picker" [class.open]="langDropdownOpen" (click)="toggleLangDropdown($event)">
-        <span class="lang-globe">🌐</span>
-        <span class="lang-current">{{ selectedLanguage }}</span>
-        <span class="lang-arrow">▾</span>
-      </div>
-    </div>
-    <div class="symbol-strip">
-      <span>☪</span><span>ॐ</span><span>✝</span><span>☸</span>
-      <span>✡</span><span>☬</span><span>🔥</span><span>⚙</span>
-    </div>
+
+    <!-- Language trigger -->
+    <ion-buttons slot="start">
+      <button class="lang-btn" (click)="toggleLangMenu()" [class.active]="showLangMenu">
+        <span class="lang-btn-text">{{ selectedLang?.name || 'English' }}</span>
+        <span class="lang-chevron" [class.open]="showLangMenu">&#8964;</span>
+      </button>
+    </ion-buttons>
+
+    <!-- Title -->
+    <ion-title class="header-title">
+      <span class="title-padho">Padho</span>
+      <span class="title-dot">&#183;</span>
+      <span class="title-shikho">Shikho</span>
+    </ion-title>
+
+    <!-- More menu -->
+    <ion-buttons slot="end">
+      <button class="menu-btn" (click)="toggleMenu()" [class.active]="showMenu" aria-label="Menu">
+        <span class="menu-dot"></span>
+        <span class="menu-dot"></span>
+        <span class="menu-dot"></span>
+      </button>
+    </ion-buttons>
+
   </ion-toolbar>
 </ion-header>
 
-<!-- Dropdown Overlay (outside ion-header so Ionic overflow:hidden doesn't clip it) -->
-<!-- Language Picker Panel (outside ion-header so it isn't clipped by toolbar overflow:hidden) -->
-<div class="lang-overlay" *ngIf="langDropdownOpen" (click)="langDropdownOpen = false"></div>
-<div class="lang-panel" *ngIf="langDropdownOpen" (click)="$event.stopPropagation()">
-  <div class="lang-option"
-       *ngFor="let lang of INDIAN_LANGUAGES"
-       [class.active]="lang === selectedLanguage"
-       (click)="selectLanguage(lang)">
-    {{ lang }}
+<!-- ── LANGUAGE DROPDOWN ──────────────────────────────────────────────── -->
+<div class="lang-backdrop" *ngIf="showLangMenu" (click)="toggleLangMenu()"></div>
+<div class="lang-dropdown" *ngIf="showLangMenu" [class.open]="showLangMenu">
+  <div class="lang-search-wrap">
+    <span class="lang-search-icon">&#128269;</span>
+    <input
+      class="lang-search"
+      [(ngModel)]="langSearch"
+      placeholder="Search language..."
+      (click)="$event.stopPropagation()"
+    />
+  </div>
+  <div class="lang-list">
+    <button
+      *ngFor="let lang of filteredLanguages"
+      class="lang-item"
+      [class.selected]="selectedLang?.code === lang.code"
+      (click)="selectLang(lang)"
+    >
+      <span class="lang-native">{{ lang.native }}</span>
+      <span class="lang-english">{{ lang.name }}</span>
+      <span class="lang-check" *ngIf="selectedLang?.code === lang.code">&#10003;</span>
+    </button>
   </div>
 </div>
 
-<div class="dropdown-overlay" *ngIf="showMenu" (click)="closeMenu()"></div>
-<div class="dropdown-menu" *ngIf="showMenu">
-
-  <!-- Login / Sign Up -->
-  <div class="menu-item" (click)="goToLogin()">
-    <span class="menu-icon">🔐</span>
-    <span>Login / Sign Up</span>
-  </div>
-
-  <div class="menu-divider"></div>
-
-  <!-- History -->
-  <div class="menu-item" (click)="toggleHistory(); closeMenu()">
-    <span class="menu-icon">🕐</span>
-    <span>Chat History</span>
-  </div>
-
-  <!-- Bookmarks -->
-  <div class="menu-item" (click)="toggleBookmarksView(); closeMenu()">
-    <span class="menu-icon">🔖</span>
-    <span>Saved Wisdom</span>
-  </div>
-
-  <div class="menu-divider"></div>
-
-  <!-- About with submenu -->
-  <div class="menu-item has-sub" (click)="toggleAboutSubmenu()">
-    <span class="menu-icon">ℹ️</span>
-    <span>About</span>
-    <span class="sub-arrow">{{ showAboutSubmenu ? '▴' : '▾' }}</span>
-  </div>
-
-  <!-- About Submenu -->
-  <div class="submenu" *ngIf="showAboutSubmenu">
-    <div class="submenu-item" (click)="goToFounder()">
-      <span>👤</span> About Founder
-    </div>
-    <div class="submenu-item" (click)="showAppInfo(); closeMenu()">
-      <span>📱</span> About Padho Aur Shikho India
-    </div>
-  </div>
-
-  <div class="menu-divider"></div>
-
-  <!-- Share App -->
-  <div class="menu-item" (click)="shareApp(); closeMenu()">
-    <span class="menu-icon">📤</span>
+<!-- ── 3-DOT MENU ─────────────────────────────────────────────────────── -->
+<div class="menu-backdrop" *ngIf="showMenu" (click)="toggleMenu()"></div>
+<div class="dot-menu" *ngIf="showMenu" [class.open]="showMenu">
+  <button class="dot-menu-item" (click)="toggleHistory()">
+    <span class="dmi-icon">&#128336;</span>
+    <span>History</span>
+  </button>
+  <button class="dot-menu-item" (click)="toggleBookmarks()">
+    <span class="dmi-icon">&#9734;</span>
+    <span>Bookmarks</span>
+  </button>
+  <button class="dot-menu-item" (click)="shareApp(); toggleMenu()">
+    <span class="dmi-icon">&#8679;</span>
     <span>Share App</span>
-  </div>
-
-</div>
-
-<ion-content #scrollContent [fullscreen]="true" class="chat-content">
-
-
-  <!-- ── History Panel ── -->
-<div class="history-view" *ngIf="showHistory">
-  <div class="history-header">
-    🕐 Chat History
-    <button class="clear-btn" (click)="clearHistory()">Clear All</button>
-  </div>
-  <div class="history-empty" *ngIf="chatHistory.length === 0">
-    <p>No history yet. Start asking questions!</p>
-  </div>
-  <div class="history-item" *ngFor="let entry of chatHistory" (click)="loadHistoryEntry(entry)">
-    <div class="hi-question">{{ entry.question }}</div>
-    <div class="hi-date">{{ entry.date }}</div>
-  </div>
-</div>
-  <!-- ── Bookmarks ── -->
-  <div class="bookmarks-view" *ngIf="showBookmarks">
-    <div class="bk-header">🔖 Saved Wisdom</div>
-    <ng-container *ngFor="let msg of messages">
-      <ng-container *ngIf="msg.role === 'ai'">
-        <ng-container *ngFor="let rel of religions; trackBy: trackByKey">
-          <div class="bk-item" *ngIf="isBookmarked(msg, rel.key)">
-            <div class="bk-rel">
-              <span class="r-icon-sm" [ngClass]="rel.iconClass">{{ rel.icon }}</span>
-              <strong>{{ rel.name }}</strong> — "{{ msg.question }}"
-            </div>
-            <p>{{ getAnswer(msg, rel.key) }}</p>
-            <small>📖 {{ getSource(msg, rel.key) }}</small>
-          </div>
-        </ng-container>
-      </ng-container>
-    </ng-container>
-    <div class="bk-empty" *ngIf="!hasAiMessages()">
-      <p>No bookmarks yet. Ask a question, expand a religion card and tap 🔖 Save.</p>
-    </div>
-  </div>
-
-  <!-- ── Welcome ── -->
-  <div class="welcome-screen" *ngIf="messages.length === 0 && !showBookmarks">
-
-    <div class="daily-verse-card">
-      <div class="dv-label">✦ Daily Verse ✦</div>
-      <div class="dv-text">{{ dailyVerse }}</div>
-    </div>
-
-    <div class="welcome-divider">— ॐ ✝ ☪ —</div>
-
-    <p class="welcome-desc">
-      Ask anything — morality, life struggles, relationships, history,
-      or direct religious questions. Every answer comes from the sacred
-      scriptures of <strong>8 world religions</strong>.
-    </p>
-
-    <p class="founder-tag">Founded by <strong>Tenzin Wangchu Khongsai</strong></p>
-
-    <div class="chips-grid">
-      <div class="chip" (click)="sendChip('Is eating meat allowed?')">🍖 Is eating meat allowed?</div>
-      <div class="chip" (click)="sendChip('What happens after death?')">💀 After death?</div>
-      <div class="chip" (click)="sendChip('How should I treat my parents?')">🙏 Treat parents?</div>
-      <div class="chip" (click)="sendChip('Was Krishna a violent person?')">⚔ Was Krishna violent?</div>
-      <div class="chip" (click)="sendChip('I can not memorize help me')">📚 Can\'t memorize!</div>
-      <div class="chip" (click)="sendChip('I am heartbroken what to do')">💔 Heartbroken</div>
-      <div class="chip" (click)="sendChip('Can I consume alcohol?')">🍷 Alcohol allowed?</div>
-      <div class="chip" (click)="sendChip('Who created this app?')">👤 Who made this?</div>
-    </div>
-
-    <div class="rel-pills">
-      <div class="rpill ri-islam">☪ Islam</div>
-      <div class="rpill ri-hinduism">ॐ Hinduism</div>
-      <div class="rpill ri-christianity">✝ Christianity</div>
-      <div class="rpill ri-buddhism">☸ Buddhism</div>
-      <div class="rpill ri-judaism">✡ Judaism</div>
-      <div class="rpill ri-sikhism">☬ Sikhism</div>
-      <div class="rpill ri-zoroastrianism">🔥 Zoroastrianism</div>
-      <div class="rpill ri-jainism">⚙ Jainism</div>
-      <div class="rpill ri-science">🧠 Science</div>
-    </div>
-  </div>
-
-  <!-- ── Messages ── -->
-  <div class="messages-list" *ngIf="!showBookmarks">
-    <ng-container *ngFor="let msg of messages">
-
-      <!-- User -->
-      <div class="msg-user" *ngIf="msg.role === 'user'">
-        {{ msg.content }}
-      </div>
-
-      <!-- Counter User -->
-      <div class="msg-user msg-counter-user" *ngIf="msg.role === 'counter-user'">
-        <span class="counter-label">⚔ Challenge to {{ msg.religionName }}</span>
-        {{ msg.content }}
-      </div>
-
-      <!-- Founder -->
-      <div class="msg-founder" *ngIf="msg.role === 'founder'">
-        <div class="founder-card">
-          <div class="founder-top">
-            <img src="assets/logo.jpeg" class="founder-img" alt="Logo" />
-            <div>
-              <div class="founder-name">Tenzin Wangchu Khongsai</div>
-              <div class="founder-role">Founder — Padho Aur Shikho India.faith</div>
-            </div>
-          </div>
-          <p class="founder-bio">{{ msg.content }}</p>
-        </div>
-      </div>
-
-      <!-- AI Answers -->
-      <div class="msg-ai" *ngIf="msg.role === 'ai'">
-        <div class="q-label">{{ msg.question }}</div>
-        <div class="rel-grid">
-         <div class="r-card" *ngFor="let rel of religions; trackBy: trackByKey" [class.open]="isExpanded(msg, rel.key)">
-
-            <!-- Card Header -->
-            <div class="r-head" (click)="toggleCard(msg, rel.key)">
-              <div class="r-icon" [ngClass]="rel.iconClass">{{ rel.icon }}</div>
-              <div class="r-info">
-                <div class="r-name">{{ rel.name | uppercase }}</div>
-                <div class="r-sub">{{ rel.subtitle }}</div>
-              </div>
-              <span class="chevron">{{ isExpanded(msg, rel.key) ? '▴' : '▾' }}</span>
-            </div>
-
-            <!-- Card Body -->
-            <div class="r-body" *ngIf="isExpanded(msg, rel.key)">
-              <p class="r-answer">{{ getAnswer(msg, rel.key) }}</p>
-              <div class="r-src" *ngIf="getSource(msg, rel.key)">
-                📖 {{ getSource(msg, rel.key) }}
-              </div>
-
-              <!-- Actions -->
-              <div class="r-actions">
-                <button class="act-btn" (click)="toggleBookmark(msg, rel.key)">
-                  {{ isBookmarked(msg, rel.key) ? '🔖 Saved' : '🔖 Save' }}
-                </button>
-                <button class="act-btn" (click)="shareAnswer(msg, rel.key, rel.name)">
-                  📤 Share
-                </button>
-                <button class="act-btn act-challenge" (click)="toggleCounterInput(msg, rel.key)">
-                  ⚔ Challenge
-                </button>
-              </div>
-
-              <!-- Counter Input -->
-              <div class="counter-box" *ngIf="isCounterOpen(msg, rel.key)">
-                <textarea
-                  class="counter-ta"
-                  rows="2"
-                  placeholder="e.g. But Krishna killed in Mahabharata, was that not violence?"
-                  [(ngModel)]="getCounterState(msg, rel.key).text"
-                ></textarea>
-                <button
-                  class="counter-go"
-                  [disabled]="!getCounterState(msg, rel.key).text.trim() || getCounterState(msg, rel.key).loading"
-                  (click)="sendCounter(msg, rel)"
-                >
-                  {{ getCounterState(msg, rel.key).loading ? '⏳ Thinking...' : '⚔ Ask' }}
-                </button>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- Counter Answer -->
-      <div class="msg-counter-ans" *ngIf="msg.role === 'counter-answer'">
-        <div class="ca-card">
-          <div class="ca-top">
-            <div class="r-icon" [ngClass]="msg.iconClass">{{ msg.icon }}</div>
-            <div>
-              <div class="ca-name">{{ msg.religionName | uppercase }} responds</div>
-              <div class="ca-sub">Scriptural counter-argument</div>
-            </div>
-          </div>
-          <p class="ca-text">{{ msg.content }}</p>
-         <div class="ca-src" *ngIf="msg.source">📖 {{ msg.source }}</div>
-
-<!-- Challenge Again -->
-<div class="challenge-again-box">
-  <textarea
-    class="counter-ta"
-    rows="2"
-    placeholder="Keep debating... ask another challenge!"
-    [(ngModel)]="msg.replyText"
-  ></textarea>
-  <button
-    class="counter-go"
-    [disabled]="!msg.replyText?.trim() || msg.replyLoading"
-    (click)="sendFollowUp(msg)"
-  >
-    {{ msg.replyLoading ? '⏳ Thinking...' : '⚔ Challenge Again' }}
+  </button>
+  <button class="dot-menu-item" (click)="goToInfo(); toggleMenu()">
+    <span class="dmi-icon">&#9432;</span>
+    <span>About</span>
+  </button>
+  <button class="dot-menu-item" (click)="goToPrivacy(); toggleMenu()">
+    <span class="dmi-icon">&#128274;</span>
+    <span>Privacy</span>
+  </button>
+  <div class="dmi-divider"></div>
+  <button class="dot-menu-item danger" (click)="clearHistory(); toggleMenu()">
+    <span class="dmi-icon">&#128465;</span>
+    <span>Clear History</span>
   </button>
 </div>
-        </div>
-      </div>
 
-      <!-- Main Loading -->
-      <div class="loading-card" *ngIf="msg.role === 'loading'">
-        <div class="load-symbols">
-          <span class="ls s1">☪</span>
-          <span class="ls s2">ॐ</span>
-          <span class="ls s3">✝</span>
-          <span class="ls s4">☸</span>
-          <span class="ls s5">✡</span>
-          <span class="ls s6">☬</span>
-        </div>
-        <p class="load-text">Consulting sacred scriptures of all faiths...</p>
-        <div class="dots">
-          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-        </div>
-      </div>
-
-      <!-- Counter Loading -->
-      <div class="loading-card counter-load" *ngIf="msg.role === 'counter-loading'">
-        <div class="r-icon" [ngClass]="msg.iconClass">{{ msg.icon }}</div>
-        <p>{{ msg.religionName }} is formulating a response...</p>
-        <div class="dots">
-          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-        </div>
-      </div>
-
-    </ng-container>
+<!-- ── HISTORY PANEL ──────────────────────────────────────────────────── -->
+<div class="history-backdrop" *ngIf="showHistory" (click)="toggleHistory()"></div>
+<div class="history-panel" [class.open]="showHistory">
+  <div class="history-header">
+    <span class="history-title">Recent Questions</span>
+    <button class="history-close" (click)="toggleHistory()" aria-label="Close">&#10005;</button>
   </div>
+  <div class="history-list" *ngIf="historyItems && historyItems.length > 0">
+    <button
+      *ngFor="let item of historyItems"
+      class="history-item"
+      (click)="loadHistory(item)"
+    >
+      <span class="hi-icon">&#9711;</span>
+      <span class="hi-text">{{ item }}</span>
+    </button>
+  </div>
+  <div class="history-empty" *ngIf="!historyItems || historyItems.length === 0">
+    <div class="he-icon">&#128336;</div>
+    <p>No history yet</p>
+    <small>Your questions will appear here</small>
+  </div>
+</div>
+
+<!-- ── BOOKMARKS PANEL ────────────────────────────────────────────────── -->
+<div class="history-backdrop" *ngIf="showBookmarks" (click)="toggleBookmarks()"></div>
+<div class="history-panel" [class.open]="showBookmarks">
+  <div class="history-header">
+    <span class="history-title">Bookmarks</span>
+    <button class="history-close" (click)="toggleBookmarks()" aria-label="Close">&#10005;</button>
+  </div>
+  <div class="history-list" *ngIf="bookmarks.length > 0">
+    <div *ngFor="let b of bookmarks">
+      <button
+        class="history-item"
+        (click)="openBookmark = openBookmark === b ? undefined : b"
+        [attr.aria-expanded]="openBookmark === b"
+      >
+        <span class="hi-icon">{{ b.religionSymbol }}</span>
+        <span class="hi-text">{{ b.question || b.religionName }}</span>
+      </button>
+      <div class="bookmark-body" *ngIf="openBookmark === b">
+        <div class="ai-text" [attr.dir]="b.rtl ? 'rtl' : null" [innerHTML]="b.text | formatAnswer"></div>
+        <div class="bubble-actions">
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: b }"></ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="history-empty" *ngIf="bookmarks.length === 0">
+    <div class="he-icon">&#9734;</div>
+    <p>No bookmarks yet</p>
+    <small>Tap &#9734; under an answer to save it here</small>
+  </div>
+</div>
+
+<!-- ── ANSWER BUTTONS (chat and bookmarks) ────────────────────────────── -->
+<ng-template #actions let-msg>
+  <button class="ba-btn" (click)="copyAnswer(msg.text)" title="Copy" aria-label="Copy">
+    <span>&#9112;</span>
+  </button>
+  <button
+    class="ba-btn"
+    [class.saved]="isBookmarked(msg)"
+    (click)="toggleBookmark(msg)"
+    title="Bookmark"
+    aria-label="Bookmark"
+    [attr.aria-pressed]="isBookmarked(msg)"
+  >
+    <span>{{ isBookmarked(msg) ? '&#9733;' : '&#9734;' }}</span>
+  </button>
+  <button class="ba-btn" (click)="shareAnswer(msg.text)" title="Share" aria-label="Share">
+    <span>&#8679;</span>
+  </button>
+</ng-template>
+
+<!-- ── MAIN CONTENT ───────────────────────────────────────────────────── -->
+<ion-content class="chat-content" [scrollEvents]="true" #chatContent>
+
+  <!-- ── RELIGION CHIPS ───────────────────────────────── -->
+  <div class="rel-strip-wrap">
+    <div class="rel-strip">
+      <button
+        *ngFor="let r of religions"
+        class="rel-chip"
+        [class.active]="selectedReligion === r.id"
+        (click)="selectReligion(r.id)"
+        [style.--accent]="r.color"
+      >
+        <span class="rel-chip-sym">{{ r.symbol }}</span>
+        <span class="rel-chip-name">{{ r.shortName }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── EMPTY STATE ──────────────────────────────────── -->
+  <div class="empty-state" *ngIf="messages.length === 0 && !isLoading">
+    <div class="empty-logo-wrap">
+      <img src="assets/logo.jpeg" class="empty-logo" alt="Logo" />
+      <div class="empty-logo-ring"></div>
+    </div>
+    <h1 class="empty-title">Ask anything</h1>
+    <p class="empty-sub">Get wisdom from <strong>9 perspectives</strong>, 8 religions + Science, with scripture citations</p>
+    <div class="empty-religion-name" *ngIf="currentReligion">
+      <span class="ern-sym">{{ currentReligion.symbol }}</span>
+      <span class="ern-label">Currently: <strong>{{ currentReligion.name }}</strong></span>
+    </div>
+    <div class="empty-suggestions">
+      <button
+        *ngFor="let s of currentReligion?.suggestions"
+        class="suggestion-btn"
+        (click)="useSuggestion(s)"
+      >{{ s }}</button>
+    </div>
+  </div>
+
+  <!-- ── MESSAGES ─────────────────────────────────────── -->
+  <div class="messages-wrap" *ngIf="messages.length > 0 || isLoading">
+
+    <div
+      *ngFor="let msg of messages; let i = index"
+      class="msg-row"
+      [class.user-row]="msg.role === 'user'"
+      [class.model-row]="msg.role === 'model'"
+    >
+
+      <!-- User message -->
+      <div class="bubble user-bubble" *ngIf="msg.role === 'user'">
+        <span class="bubble-text">{{ msg.text }}</span>
+      </div>
+
+      <!-- AI answer -->
+      <div class="bubble ai-bubble" *ngIf="msg.role === 'model'">
+        <div class="ai-bubble-header">
+          <span class="ai-rel-sym" *ngIf="msg.religionSymbol">{{ msg.religionSymbol }}</span>
+          <span class="ai-rel-name">{{ msg.religionName || currentReligion?.name }}</span>
+        </div>
+        <div class="bubble-text ai-text" [attr.dir]="msg.rtl ? 'rtl' : null" [innerHTML]="msg.text | formatAnswer"></div>
+
+        <!-- Action bar -->
+        <div class="bubble-actions" *ngIf="!msg.failed">
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: msg }"></ng-container>
+          <button
+            class="ba-btn challenge-btn"
+            *ngIf="challengeEnabled && i === messages.length - 1"
+            (click)="challengeAnswer()"
+            title="Challenge"
+          >
+            <span>&#9876;</span>
+            <span class="ba-label">Challenge</span>
+          </button>
+        </div>
+        <div class="bubble-actions" *ngIf="msg.failed && i === messages.length - 1">
+          <button class="ba-btn" (click)="retry()">
+            <span>&#8635;</span>
+            <span class="ba-label">Try again</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div class="msg-row model-row" *ngIf="isLoading">
+      <div class="bubble ai-bubble loading-bubble">
+        <div class="ai-bubble-header">
+          <span class="ai-rel-sym" *ngIf="currentReligion">{{ currentReligion.symbol }}</span>
+          <span class="ai-rel-name">{{ currentReligion?.name }} is responding...</span>
+        </div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- bottom padding for footer -->
+  <div style="height: 80px;"></div>
 
 </ion-content>
 
-<ion-footer class="footer">
+<!-- ── FOOTER INPUT ───────────────────────────────────────────────────── -->
+<ion-footer class="chat-footer" id="chat-footer">
+
   <div class="input-row">
-    <textarea
-      #inputRef
-      class="msg-input"
-      rows="1"
-      placeholder="Ask anything — life, religion, history, struggles..."
-      [(ngModel)]="userText"
-      (keydown.enter)="onEnter($event)"
-      (input)="autoGrow($event)"
-    ></textarea>
-    <button class="send-btn" [disabled]="!userText.trim() || isLoading" (click)="handleSend()">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    <div class="input-wrap" [class.focused]="inputFocused">
+      <textarea
+        #chatInput
+        class="chat-input"
+        dir="auto"
+        maxlength="2000"
+        [(ngModel)]="userInput"
+        placeholder="Ask your question..."
+        rows="1"
+        (keydown.enter)="onEnter($event)"
+        (focus)="inputFocused = true"
+        (blur)="inputFocused = false"
+        (input)="autoGrow()"
+      ></textarea>
+    </div>
+    <button
+      class="send-btn"
+      (click)="sendMessage()"
+      [class.active]="userInput?.trim()"
+      [disabled]="isLoading || !userInput?.trim()"
+      aria-label="Send"
+    >
+      <span class="send-icon">&#8679;</span>
     </button>
   </div>
-  <div class="footer-credit">Padho Aur Shikho India.faith · by Tenzin Wangchu Khongsai</div>
-</ion-footer>
 
-</ng-container>
+</ion-footer>

@@ -1,133 +1,117 @@
-# Padho Aur Shikho India — Interfaith Wisdom Assistant
+# Padho Aur Shikho India.faith
 
-A modern, full-stack multi-faith AI assistant application that offers comparative perspectives across world faiths, philosophical wisdom, and spiritual teachings powered by Google Gemini.
+Ask any question of life and read answers from 8 religions and Science: Islam, Hinduism, Christianity,
+Buddhism, Judaism, Sikhism, Zoroastrianism, Jainism and Science. Each answer starts with a quote, explains
+it, and ends with its source. The answers are written by Google Gemini.
 
----
+> The answers come from an AI and can contain mistakes. Check important quotes in the original scripture.
 
-## 🌟 Features
+## Features
 
-- **Multi-Faith Wisdom Comparisons**: Ask any philosophical, ethical, or spiritual question and receive insightful, side-by-side perspectives from diverse traditions (Hinduism, Buddhism, Christianity, Islam, Sikhism, Jainism, Taoism, and more).
-- **Interactive Follow-ups & Counter Questions**: Drill deeper into any response with conversational follow-ups and AI debate capabilities.
-- **Secure Authentication & OTP**: Account creation and passwordless OTP verification with email delivery, rate limiting, and secure token management.
-- **Modern Responsive UI**: Built with Ionic & Angular standalone components, phosphor icon integration, and glassmorphic aesthetics.
-- **Voice & Multimodal Support**: Interactive voice input and speech synthesis capabilities.
-- **Favorites & Bookmarks**: Save, organize, and revisit meaningful responses anytime.
+- **All Perspectives** shows 9 answers to one question, or choose a single tradition
+- **25 languages** of India, including right-to-left layout for Urdu, Kashmiri and Sindhi
+- **Challenge** asks for counterarguments to the last answer
+- **Bookmarks, copy and share** for every answer; recent questions under History
+- **No login.** History, bookmarks and language are saved only in the browser
 
----
-
-## 🏗️ Architecture & Project Structure
+## How it works
 
 ```
-chatbotApp/
-├── src/                        # Ionic + Angular Frontend
-│   ├── app/
-│   │   ├── home/               # Main chat experience & faith cards
-│   │   ├── login/              # OTP authentication & user login
-│   │   ├── about/              # About & mission statement
-│   │   └── privacy/            # Privacy policy & data protection
-│   ├── environments/           # Environment configuration
-│   └── theme/                  # Global styles & design system tokens
-│
-├── padho-backend-python/       # Python FastAPI Backend
-│   ├── auth.py                 # JWT & OTP authentication routes
-│   ├── database.py             # MongoDB connection & local fallback
-│   ├── gemini_proxy.py         # Google Gemini API proxy & prompt engineering
-│   ├── mailer.py               # SMTP email delivery for OTP verification
-│   ├── main.py                 # FastAPI application entrypoint & middleware
-│   ├── models.py               # Pydantic schemas & data models
-│   ├── rate_limiter.py         # Rate limiting & abuse protection
-│   ├── requirements.txt        # Python backend dependencies
-│   └── .env.example            # Environment variables template
-│
-├── angular.json                # Angular CLI configuration
-├── capacitor.config.ts         # Capacitor mobile runtime settings
-├── proxy.conf.json             # Dev server reverse-proxy configuration
-└── package.json                # Frontend dependencies and npm scripts
+Browser / phone app                  FastAPI backend                      Google Gemini
+src/app/home            ─ question →  padho-backend-python/gemini_proxy ─→  writes the answer
+(no API key in here)    ← answer ───  (API key and prompts stay here)   ←─
 ```
 
----
+| Path | What it holds |
+|---|---|
+| `src/app/home/` | The chat. `format-answer.ts` turns an answer into safe HTML |
+| `src/app/perspectives.ts`, `languages.ts` | The lists shown in the app |
+| `src/app/app-info/`, `about/`, `privacy/` | About the app, about the founder, privacy policy |
+| `src/app/login/` | Email sign-in. It works but is not linked from the app, because nothing needs an account yet |
+| `padho-backend-python/prompts.py` | The instructions to Gemini for each perspective |
+| `padho-backend-python/gemini_proxy.py` | `POST /api/chat`: checks the question, calls Gemini, retries when it is busy |
+| `padho-backend-python/auth.py`, `database.py`, `mailer.py` | Sign-in: emailed codes, accounts, MongoDB |
+| `vercel.json` | Runs the website and the backend as one Vercel project |
 
-## 🚀 Getting Started
+A new perspective or language goes in both `prompts.py` and the matching list in `src/app/`. A test fails if
+they differ.
 
-### Prerequisites
+## Run it on your computer
 
-- **Node.js** (v18.x or v20.x recommended) and **npm**
-- **Python** (3.10+ recommended)
-- **Git**
+You need Node.js 20.19+, 22.12+ or 24+, and Python 3.12 or newer.
 
----
+**1. Backend**, in one terminal:
 
-### 1. Backend Setup (`padho-backend-python`)
+```powershell
+cd padho-backend-python
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+```
 
-1. Open a terminal and navigate to the backend directory:
-   ```bash
-   cd padho-backend-python
+Open `.env` and set `GEMINI_API_KEY` ([create a key](https://aistudio.google.com/apikey)) and `JWT_SECRET`.
+Then start it:
+
+```powershell
+uvicorn main:app --reload --port 5000
+```
+
+**2. Website**, in a second terminal in the project folder:
+
+```powershell
+npm install
+npm start
+```
+
+Open http://localhost:4200. Requests to `/api` and `/auth` are passed on to the backend.
+
+### Tests
+
+```powershell
+pip install pytest
+python -m pytest padho-backend-python
+npm test -- --watch=false --browsers=ChromeHeadless
+```
+
+## Put it online with Vercel
+
+1. Import the GitHub repository at https://vercel.com/new. `vercel.json` already contains the settings.
+2. Add these environment variables before the first deploy:
+
+   | Name | Value |
+   |---|---|
+   | `GEMINI_API_KEY` | Your Gemini key |
+   | `JWT_SECRET` | Output of `python -c "import secrets; print(secrets.token_hex(32))"` |
+   | `ENVIRONMENT` | `production` |
+
+3. Deploy, open the site and ask a question.
+
+`CORS_ORIGINS` is not needed for the website, because page and backend share one address. Sign-in stays off
+until `MONGO_URI` ([MongoDB Atlas](https://www.mongodb.com/atlas)), `EMAIL_USER` and `EMAIL_PASS` are set.
+`.env.example` explains every setting.
+
+## Android app
+
+1. Put the website online first, and set its address as `apiUrl` in `src/environments/environment.prod.ts`.
+2. In Vercel, set `CORS_ORIGINS` to `https://localhost` (for iOS, add `,capacitor://localhost`).
+3. Build the app with Android Studio installed:
+
+   ```powershell
+   npm install @capacitor/android@8.3.1
+   npm run build
+   npx cap add android
+   npx cap open android
    ```
 
-2. Create and activate a Python virtual environment:
-   ```bash
-   # Windows (PowerShell)
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
+The app id in `capacitor.config.ts` can't be changed after the app is published.
 
-   # macOS / Linux
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
+## Good to know
 
-3. Install the required Python packages:
-   ```bash
-   pip install -r requirements.txt
-   ```
+- The backend allows 20 questions per minute from one IP address. It counts in memory, so on Vercel each
+  running copy counts separately.
+- Google's free tier also limits questions per minute and per day, for all your visitors together.
 
-4. Configure your environment variables:
-   - Copy `.env.example` to `.env`:
-     ```bash
-     copy .env.example .env     # Windows
-     cp .env.example .env       # macOS / Linux
-     ```
-   - Open `.env` and fill in your keys:
-     - `GEMINI_API_KEY`: Your Google AI Studio API key
-     - `JWT_SECRET`: A secure random secret string
-     - `EMAIL_USER` & `EMAIL_PASS`: Gmail address and App Password for OTP emails
-     - `MONGO_URI`: (Optional) MongoDB Atlas connection string, or leave blank to use the built-in local JSON database.
+## License
 
-5. Start the backend server:
-   ```bash
-   uvicorn main:app --reload --port 5000
-   ```
-   The backend API will run on `http://localhost:5000`.
-
----
-
-### 2. Frontend Setup (`chatbotApp`)
-
-1. Return to the root project directory:
-   ```bash
-   cd ..
-   ```
-
-2. Install Node.js dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Start the development server with proxying enabled:
-   ```bash
-   npm start
-   ```
-   The app will start at `http://localhost:4200` (or `http://localhost:8100`). The Angular dev proxy will automatically route `/api` and `/auth` requests to the FastAPI backend running on port 5000.
-
----
-
-## 🔐 Security Best Practices
-
-- **Never commit `.env` files**: All secrets, credentials, and API keys are strictly excluded via `.gitignore`.
-- **CORS Restricted**: API endpoints only accept requests from authorized client origins.
-- **Rate Limiting**: Integrated protections prevent brute force on authentication and chat endpoints.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
+MIT

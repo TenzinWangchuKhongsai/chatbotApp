@@ -3,7 +3,11 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false
+  production: false,
+
+  // Address of the backend. Empty means the same address as the page, which is right for
+  // the website. For an Android or iOS build, set it to the website, e.g. 'https://your-app.vercel.app'.
+  apiUrl: ''
 };
 
 /*

@@ -2,52 +2,57 @@
 Gemini API Proxy — keeps the API key on the backend.
 
 SECURITY MEASURES:
-- Gemini API key(s) read from env, never exposed to frontend
-- API key rotation: tries all configured keys on quota/rate-limit errors
-- All inputs validated and sanitized via Pydantic models
+- API key(s) are read from env and sent in a header, so they never reach the browser or a logged URL
+- The instructions to Gemini live in prompts.py, so callers can't use this as a free general-purpose AI
+- All inputs are validated via Pydantic models
 - Rate limited per IP
-- Response parsing strips unexpected fields
-- Generic errors — never leaks API key or internal details
+- Users see a generic message; the real cause goes to the server log
 """
 
-import os
-import json
 import asyncio
-import httpx
-from fastapi import APIRouter, HTTPException, Request, status
-from dotenv import load_dotenv
+import logging
+import os
 
-from models import ChatRequest, CounterChatRequest
+import httpx
+from dotenv import load_dotenv
+from fastapi import APIRouter, HTTPException, Request, status
+
+from models import ChatRequest
+from prompts import build_challenge, build_system_prompt
 from rate_limiter import chat_limiter, CHAT_WINDOW, CHAT_MAX
 
 load_dotenv()
 
+log = logging.getLogger("padho.gemini")
 router = APIRouter(prefix="/api", tags=["Chat"])
 
-# ── API Key Pool ─────────────────────────────────────────────────────────────
-# Load primary key + any fallback keys into a rotation pool
-_primary = os.getenv("GEMINI_API_KEY", "").strip()
-_fallbacks_raw = os.getenv("GEMINI_API_KEYS_FALLBACK", "").strip()
-_fallbacks = [k.strip() for k in _fallbacks_raw.split(",") if k.strip()]
+# Primary key first, then any different fallback keys (tried when a key fails or runs out of quota)
+_keys = [os.getenv("GEMINI_API_KEY", ""), *os.getenv("GEMINI_API_KEYS_FALLBACK", "").split(",")]
+API_KEYS = list(dict.fromkeys(k.strip() for k in _keys if k.strip()))
 
-# Build the deduplicated key pool: primary first, then fallbacks
-_all_keys: list[str] = []
-if _primary:
-    _all_keys.append(_primary)
-for k in _fallbacks:
-    if k not in _all_keys:
-        _all_keys.append(k)
+GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+# Loading the certificates takes up to a second, so do it once instead of for every question
+SSL_CONTEXT = httpx.create_ssl_context()
+TIMEOUT = httpx.Timeout(90, connect=10)
 
-FOUNDER_NAME = "Tenzin Wangchu Khongsai"
+ATTEMPTS = 3
+RETRYABLE = {408, 429, 500, 502, 503, 504}
 
-# Allowed religion keys for validation
-ALLOWED_RELIGIONS = {
-    "islam", "hinduism", "christianity", "buddhism",
-    "judaism", "sikhism", "zoroastrianism", "jainism", "science"
-}
+# Without thinking, Gemini misquotes scripture more often. "medium" costs a few seconds per answer.
+THINKING_LEVEL = "medium"
+
+# These include the thinking. Indian scripts use several times more tokens than English, so the
+# limits are generous: one that is too low cuts the answer off mid-sentence.
+MAX_TOKENS_SINGLE = 16384
+MAX_TOKENS_ALL = 32768
+
+# Religious texts discuss war, sin and the body, which the filters misread as harmful
+SAFETY_SETTINGS = [
+    {"category": f"HARM_CATEGORY_{name}", "threshold": "BLOCK_NONE"}
+    for name in ("HARASSMENT", "HATE_SPEECH", "SEXUALLY_EXPLICIT", "DANGEROUS_CONTENT")
+]
 
 
 def _get_client_ip(request: Request) -> str:
@@ -58,255 +63,86 @@ def _get_client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _parse_gemini_json(raw_text: str) -> dict:
-    """Safely parse JSON from Gemini response, stripping markdown fences."""
-    cleaned = raw_text.replace("```json", "").replace("```", "").strip()
-    s = cleaned.find("{")
-    e = cleaned.rfind("}")
-    if s != -1 and e != -1:
-        cleaned = cleaned[s:e + 1]
+def _extract_answer(data: dict) -> str:
+    candidate = (data.get("candidates") or [{}])[0]
+    parts = candidate.get("content", {}).get("parts", [])
+    answer = "".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
+    reason = candidate.get("finishReason") or data.get("promptFeedback", {}).get("blockReason")
 
-    try:
-        return json.loads(cleaned)
-    except json.JSONDecodeError:
-        return {}
+    if not answer:
+        log.warning("Gemini returned no text (%s)", reason)
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This question could not be answered. Please try asking it in a different way.",
+        )
+    if reason == "MAX_TOKENS":
+        log.warning("Gemini answer was cut off at the token limit")
+    return answer
 
 
-async def _call_gemini_with_key(
-    api_key: str,
-    prompt: str,
-    temperature: float = 0.4,
-    max_tokens: int = 8192
-) -> str:
-    """
-    Make a single Gemini API call with a specific key.
-    Returns the raw text response.
-    Raises HTTPException on hard errors, or ValueError on quota/rate-limit (triggering rotation).
-    """
-    url = f"{GEMINI_URL}?key={api_key}"
-
+async def _call_gemini(system_prompt: str, contents: list[dict], max_tokens: int) -> str:
+    """Ask Gemini, trying every key and retrying when Google is busy."""
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": contents,
         "generationConfig": {
-            "temperature": temperature,
-            "maxOutputTokens": max_tokens
-        }
+            "maxOutputTokens": max_tokens,
+            "thinkingConfig": {"thinkingLevel": THINKING_LEVEL},
+        },
+        "safetySettings": SAFETY_SETTINGS,
+        "store": False,  # don't keep users' questions in Google's request logs
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=28.0) as client:
-            response = await client.post(
-                url,
-                json=payload,
-                headers={"Content-Type": "application/json"}
-            )
+    if not API_KEYS:
+        log.error("GEMINI_API_KEY is not set")
 
-        # Quota / rate limit errors → try next key
-        if response.status_code in (429, 503):
-            raise ValueError(f"Key quota/rate-limit (HTTP {response.status_code})")
+    async with httpx.AsyncClient(verify=SSL_CONTEXT, timeout=TIMEOUT) as client:
+        for attempt in range(ATTEMPTS):
+            busy = False
+            for number, key in enumerate(API_KEYS, start=1):
+                try:
+                    response = await client.post(GEMINI_URL, json=payload, headers={"x-goog-api-key": key})
+                except httpx.ReadTimeout:
+                    log.error("Gemini took too long to answer")
+                    raise HTTPException(
+                        status.HTTP_504_GATEWAY_TIMEOUT, "The answer took too long. Please try again."
+                    )
+                except httpx.TransportError as e:
+                    log.warning("Could not reach Gemini: %s", type(e).__name__)
+                    busy = True
+                    continue
 
-        if response.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="An unexpected error occurred."
-            )
+                if response.status_code == 200:
+                    return _extract_answer(response.json())
 
-        data = response.json()
-        raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-        return raw_text
+                log.warning("Gemini key #%d: HTTP %d %s", number, response.status_code, response.text[:300])
+                busy = busy or response.status_code in RETRYABLE
 
-    except httpx.TimeoutException:
-        raise ValueError("Key timed out")
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise ValueError(f"Key call failed: {e}")
+            if not busy or attempt == ATTEMPTS - 1:
+                break
+            await asyncio.sleep(2 ** attempt)
 
-
-async def _call_gemini(prompt: str, temperature: float = 0.4, max_tokens: int = 8192) -> str:
-    """
-    Call the Gemini API using the key pool with automatic fallback/rotation.
-    Tries all available keys before giving up.
-
-    SECURITY: API keys are injected server-side, never sent to the client.
-    """
-    if not _all_keys:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Service temporarily unavailable."
-        )
-
-    last_error: Exception = HTTPException(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="Service temporarily unavailable."
-    )
-
-    for i, api_key in enumerate(_all_keys):
-        try:
-            result = await _call_gemini_with_key(api_key, prompt, temperature, max_tokens)
-            # If this wasn't the primary key, log it (dev only)
-            if ENVIRONMENT == "development" and i > 0:
-                print(f"[INFO] Gemini responded using fallback key #{i + 1}")
-            return result
-        except ValueError as ve:
-            # Quota/rate-limit or timeout — try next key
-            if ENVIRONMENT == "development":
-                print(f"[WARN] Key #{i + 1} failed: {ve}. Trying next key...")
-            last_error = ve
-            continue
-        except HTTPException:
-            raise
-        except Exception as e:
-            last_error = e
-            continue
-
-    # All keys exhausted
     raise HTTPException(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="Service temporarily unavailable. Please try again shortly."
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "The answer service is not available right now. Please try again in a few minutes.",
     )
 
-
-# ── Main Chat Endpoint ──────────────────────────────────────────────────────
 
 @router.post("/chat")
 async def chat(req: ChatRequest, request: Request):
-    """
-    Proxy endpoint for religious wisdom queries.
-    Frontend calls this instead of Gemini directly.
-    """
-    client_ip = _get_client_ip(request)
-
-    # Rate limit by IP
-    if not chat_limiter.is_allowed(f"ip:{client_ip}", CHAT_WINDOW, CHAT_MAX):
+    """Answer a question, or challenge the previous answer, from the chosen perspective."""
+    if not chat_limiter.is_allowed(f"ip:{_get_client_ip(request)}", CHAT_WINDOW, CHAT_MAX):
         raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many requests. Please slow down."
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many questions at once. Please wait a minute and try again."
         )
 
-    question = req.question
-    language = req.language
+    question = build_challenge(req.perspective) if req.challenge else req.question
+    contents = [{"role": turn.role, "parts": [{"text": turn.text}]} for turn in req.history]
+    contents.append({"role": "user", "parts": [{"text": question}]})
 
-    prompt = f"""You are a warm, wise storyteller of comparative religion AND psychology/science for the app "Padho Aur Shikho India.faith", created by {FOUNDER_NAME}.
-
-Your job is to answer ANY question from 9 perspectives:
-1-8. The 8 world religions (Islam, Hinduism, Christianity, Buddhism, Judaism, Sikhism, Zoroastrianism, Jainism) — with real scripture citations.
-9. SCIENCE — a psychology/scientific perspective backed by real research, studies, or established psychological theories.
-
-WRITING STYLE — THIS IS CRITICAL:
-- Write like you're explaining to a curious friend, NOT like a textbook or academic paper.
-- Avoid dry, robotic, encyclopedia-style sentences.
-- Start with the CORE MESSAGE in plain simple words first, then back it up with the teaching.
-- Use everyday language. Avoid jargon unless you immediately explain it.
-- Make the person FEEL the wisdom, not just read facts.
-- Each answer should feel like a small piece of advice from a wise elder — direct, warm, relatable.
-- Use simple analogies or examples where helpful.
-- Avoid starting every answer the same way (don't always begin with "According to..." or "In [religion]...").
-
-BAD EXAMPLE (too boring/academic):
-"Hinduism posits that the eternal soul (Atman) is indestructible and not subject to birth or death, as elucidated in the Bhagavad Gita."
-
-GOOD EXAMPLE (clear and relatable):
-"Your soul never really dies — think of it like changing clothes, not ending a story. The Gita teaches that what makes you 'you' is eternal, so death isn't an ending, just a transition."
-
-STRICT RULES:
-- Your ENTIRE response must be ONLY valid JSON
-- Start directly with {{ and end with }}
-- No text before or after JSON, no markdown, no backticks
-- All 9 keys must always be present
-- Each answer: 2-4 sentences, conversational and warm
-- Religious sources: real scripture with chapter/verse
-- Science source: real researcher name, study, or psychological theory/concept
-
-JSON format:
-{{
-  "islam":           {{"answer": "...", "source": "Quran X:Y; Hadith..."}},
-  "hinduism":        {{"answer": "...", "source": "Bhagavad Gita X.Y..."}},
-  "christianity":    {{"answer": "...", "source": "Romans X:Y..."}},
-  "buddhism":        {{"answer": "...", "source": "Dhammapada verse X..."}},
-  "judaism":         {{"answer": "...", "source": "Talmud, Tractate X..."}},
-  "sikhism":         {{"answer": "...", "source": "Guru Granth Sahib, Ang X"}},
-  "zoroastrianism":  {{"answer": "...", "source": "Avesta, Yasna X..."}},
-  "jainism":         {{"answer": "...", "source": "Tattvartha Sutra X.Y..."}},
-  "science":         {{"answer": "...", "source": "Researcher name / Study / Theory"}}
-}}
-
-Question: {question}
-
-IMPORTANT: Respond in {language} language. All answers and sources must be written in {language}."""
-
-    raw_text = await _call_gemini(prompt, temperature=0.4, max_tokens=8192)
-    parsed = _parse_gemini_json(raw_text)
-
-    # Validate response shape — only return known religion keys with expected fields
-    sanitized = {}
-    for key in ALLOWED_RELIGIONS:
-        if key in parsed and isinstance(parsed[key], dict):
-            sanitized[key] = {
-                "answer": str(parsed[key].get("answer", ""))[:2000],
-                "source": str(parsed[key].get("source", ""))[:500]
-            }
-        else:
-            sanitized[key] = {
-                "answer": f"Unable to generate a response for this perspective. Please try again.",
-                "source": ""
-            }
-
-    return {"answers": sanitized}
-
-
-# ── Counter/Challenge Chat Endpoint ──────────────────────────────────────────
-
-@router.post("/chat/counter")
-async def chat_counter(req: CounterChatRequest, request: Request):
-    """
-    Proxy endpoint for counter/challenge queries against a specific religion's answer.
-    """
-    client_ip = _get_client_ip(request)
-
-    # Rate limit by IP
-    if not chat_limiter.is_allowed(f"ip:{client_ip}", CHAT_WINDOW, CHAT_MAX):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many requests. Please slow down."
-        )
-
-    prompt = f"""You are a warm, knowledgeable scholar of {req.religion_name} for "Padho Aur Shikho India.faith".
-
-The user has pressed the "Challenge Answer" button because they disagree, are confused, or want deeper clarification.
-
-Your job:
-- Defend {req.religion_name}'s position using authentic scripture.
-- Be friendly, confident, and conversational.
-- Speak like you're talking to a curious friend.
-- Never sound defensive, angry, or preachy.
-- Start by directly responding to the user's challenge.
-- Then ask ONE thought-provoking follow-up question that encourages the user to continue the discussion.
-- Make the user feel that their doubts are welcome and can be explored together.
-- Keep the response brief (2-4 sentences).
-
-Q: "{req.original_question}"
-
-Your answer:
-"{req.original_answer}"
-
-Challenge:
-"{req.counter_question}"
-
-Return JSON only:
-{{
-  "answer": "your defence here. End with a friendly follow-up question.",
-  "source": "scripture reference"
-}}"""
-
-    raw_text = await _call_gemini(prompt, temperature=0.5, max_tokens=2048)
-    parsed = _parse_gemini_json(raw_text)
-
-    # Sanitize response
-    answer = str(parsed.get("answer", raw_text))[:2000] if parsed else raw_text[:2000]
-    source = str(parsed.get("source", ""))[:500] if parsed else ""
-
-    return {
-        "answer": answer,
-        "source": source
-    }
+    answer = await _call_gemini(
+        build_system_prompt(req.perspective, req.language),
+        contents,
+        MAX_TOKENS_ALL if req.perspective == "all" else MAX_TOKENS_SINGLE,
+    )
+    return {"answer": answer}
