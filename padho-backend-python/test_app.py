@@ -5,6 +5,7 @@ Run from the project folder:  python -m pytest padho-backend-python
 """
 
 import asyncio
+import json
 import os
 import re
 from pathlib import Path
@@ -12,7 +13,8 @@ from pathlib import Path
 # Set before importing the app, which must not read the real .env here
 os.environ.update(
     PYTHON_DOTENV_DISABLED="1", ENVIRONMENT="development", JWT_SECRET="test-secret", MONGO_URI="", GEMINI_API_KEY="key-1",
-    GEMINI_API_KEYS_FALLBACK="key-1, key-2", GEMINI_MODEL="", CORS_ORIGINS="*,https://app.example/",
+    GEMINI_API_KEYS_FALLBACK="key-1, key-2", GEMINI_MODEL="first", GEMINI_MODEL_FALLBACK="second",
+    CORS_ORIGINS="*,https://app.example/",
 )
 
 import httpx
@@ -21,9 +23,11 @@ from fastapi.testclient import TestClient
 
 import auth
 import gemini_proxy
+import scriptures
 from database import LocalCollection
 from main import app
-from prompts import LANGUAGES, PERSPECTIVES, PERSPECTIVE_IDS, build_system_prompt
+from prompts import LANGUAGES, PERSPECTIVES, PERSPECTIVE_IDS, build_answer, build_comparison
+from scriptures import BOOKS, find
 
 FRONTEND = Path(__file__).parent.parent / "src" / "app"
 PASSWORD = "a-long-password"
@@ -31,9 +35,20 @@ PASSWORD = "a-long-password"
 client = TestClient(app)
 
 
-def gemini_reply(text="An answer", reason="STOP"):
-    parts = [{"text": text}] if text else []
-    return httpx.Response(200, json={"candidates": [{"content": {"parts": parts}, "finishReason": reason}]})
+def gemini_reply(*pieces, reason="STOP"):
+    """What Google sends while an answer is being written."""
+    events = [{"content": {"parts": [{"text": piece}]}} for piece in pieces] + [{"finishReason": reason}]
+    return httpx.Response(200, text="".join(f"data: {json.dumps({'candidates': [event]})}\r\n\r\n" for event in events))
+
+
+def choice(danger=False, **references):
+    return gemini_reply(json.dumps({"danger": danger} | references))
+
+
+class BreaksOff(httpx.AsyncByteStream):
+    async def __aiter__(self):
+        yield b'data: {"candidates": [{"content": {"parts": [{"text": "Half an ans"}]}}]}\n\n'
+        raise httpx.ReadError("connection lost")
 
 
 @pytest.fixture
@@ -41,20 +56,37 @@ def gemini(monkeypatch):
     """Replace Google with a list of prepared replies, and record what was sent."""
     replies, sent = [], []
 
-    async def post(self, url, json, headers):
-        sent.append({"url": url, "body": json, "key": headers["x-goog-api-key"]})
+    async def google(request):
+        sent.append({"url": str(request.url), "body": json.loads(request.content), "key": request.headers["x-goog-api-key"]})
         reply = replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, tuple):
+            seconds, reply = reply
+            await asyncio.sleep(seconds)
         return reply
 
-    async def no_wait(seconds):
-        pass
-
-    monkeypatch.setattr(httpx.AsyncClient, "post", post)
-    monkeypatch.setattr(asyncio, "sleep", no_wait)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **options: real_client(transport=httpx.MockTransport(google)))
+    monkeypatch.setattr(gemini_proxy, "_busy_until", {})
     monkeypatch.setattr(gemini_proxy.chat_limiter, "is_allowed", lambda *args: True)
     return replies, sent
+
+
+def ask(question="Hi", **request):
+    """Ask through the real API and return the events the page would get."""
+    reply = client.post("/api/chat", json={"question": question} | request)
+    assert reply.status_code == 200
+    assert reply.headers["content-type"].startswith("text/event-stream")
+    return [json.loads(line.removeprefix("data: ")) for line in reply.text.split("\n") if line]
+
+
+def instructions(request):
+    return request["body"]["system_instruction"]["parts"][0]["text"]
+
+
+def model(request):
+    return re.search(r"/models/(\w+):", request["url"])[1]
 
 
 @pytest.fixture
@@ -80,74 +112,148 @@ def verified_token(codes, email):
 
 def test_perspectives_and_languages_match_the_frontend():
     perspectives = (FRONTEND / "perspectives.ts").read_text(encoding="utf-8")
-    ids = re.findall(r"^\s+id: '(\w+)'", perspectives, re.M)
-    symbols = re.findall(r"^\s+symbol: '(.+?)'", perspectives, re.M)
-    assert tuple(ids) == PERSPECTIVE_IDS
-    assert symbols[1:] == [p.symbol for p in PERSPECTIVES.values()]
+    assert tuple(re.findall(r"id: '(\w+)'", perspectives)) == PERSPECTIVE_IDS
 
     languages = (FRONTEND / "languages.ts").read_text(encoding="utf-8")
     assert dict(re.findall(r"name: '(\w+)', native: '(.+?)'", languages)) == LANGUAGES
 
 
-def test_chat_sends_the_question_to_gemini(gemini):
+def test_the_page_has_a_name_for_every_book_and_author():
+    refs = [row[0] for book in ("christianity", "judaism") for row in scriptures._verses(book).values()]
+    refs += [row[4] for row in scriptures._verses("sikhism").values()]
+    names = {re.sub(r"^\d | \d+:\d+$", "", ref) for ref in refs}  # "1 Samuel 2:3" becomes "Samuel"
+    files = list((FRONTEND / "i18n").glob("*.json"))
+    assert len(files) == 13
+    for file in files:
+        assert set(json.loads(file.read_text(encoding="utf-8"))["sources"]) == names, file.name
+
+
+def test_an_answer_is_written_from_the_stored_scripture(gemini):
     replies, sent = gemini
-    replies.append(gemini_reply("> **Quote:** ..."))
+    replies += [choice(hinduism=["2:47", "99:1"]), gemini_reply("@@1\n> अनुवाद\n", "@@answer\nउत्तर")]
     history = [{"role": "user", "text": "Hello"}, {"role": "model", "text": "Namaste"}]
-    reply = client.post("/api/chat", json={
-        "question": "What is dharma?", "perspective": "hinduism", "language": "Hindi", "history": history,
-    })
+    events = ask("What is dharma?", perspective="hinduism", language="Hindi", history=history)
 
-    assert reply.status_code == 200
-    assert reply.json() == {"answer": "> **Quote:** ..."}
-    body = sent[0]["body"]
-    assert [(c["role"], c["parts"][0]["text"]) for c in body["contents"]] == [
-        ("user", "Hello"), ("model", "Namaste"), ("user", "What is dharma?"),
+    verse = find("hinduism", "2:47")
+    assert events == [
+        {"type": "verses", "passages": [verse], "danger": False},  # 99:1 does not exist
+        {"type": "text", "text": "@@1\n> अनुवाद\n"}, {"type": "text", "text": "@@answer\nउत्तर"}, {"type": "done"},
     ]
-    instructions = body["system_instruction"]["parts"][0]["text"]
-    assert "Hindu scholar" in instructions and "हिन्दी" in instructions
-    assert body["store"] is False
-    assert "key" not in sent[0]["url"]
+    for request in sent:
+        assert [(c["role"], c["parts"][0]["text"]) for c in request["body"]["contents"]] == [
+            ("user", "Hello"), ("model", "Namaste"), ("user", "What is dharma?"),
+        ]
+        assert request["body"]["store"] is False
+        assert "key" not in request["url"]
+    assert "Hindu scholar" in instructions(sent[1]) and "हिन्दी" in instructions(sent[1])
+    assert verse["original"] in instructions(sent[1]) and verse["english"] in instructions(sent[1])
 
 
-def test_all_perspective_asks_for_nine_sections():
-    prompt = build_system_prompt("all", "English")
-    assert re.findall(r"^### \S+ (\w+)", prompt, re.M) == [p.name for p in PERSPECTIVES.values()]
+def test_comparison_asks_for_every_tradition_in_order(gemini):
+    replies, sent = gemini
+    replies += [choice(**{book: ["99:99", "2:47", "2:48"] for book in BOOKS}), gemini_reply("@@shared\n...")]
+    passages = ask()[0]["passages"]
+    assert [(p["id"], p["ref"]) for p in passages][:2] == [("islam", "2:47"), ("hinduism", "2:47")]  # one each
+    schema = sent[0]["body"]["generationConfig"]["responseSchema"]
+    assert schema["required"] == ["danger", *BOOKS]
+    assert re.findall(r"^@@(\w+)", instructions(sent[1]), re.M) == ["shared", "differ", *PERSPECTIVES]
     assert len(PERSPECTIVES) == 9
+
+
+def test_the_ai_translates_only_for_other_languages():
+    verses = [find("islam", "94:5"), find("sikhism", "1"), find("christianity", "Matthew 5:9")]
+    assert "\n> [" not in build_comparison(verses, "English") + build_answer("islam", verses[:1], "English")
+    assert build_comparison(verses, "Tamil").count("\n> [The ") == 3
+    assert "@@1\n> [Passage 1 in everyday Tamil" in build_answer("islam", verses[:1], "Tamil")
+
+
+def test_an_unreadable_choice_still_gets_an_answer(gemini):
+    replies, sent = gemini
+    replies += [gemini_reply("Sorry, no JSON"), gemini_reply("An answer")]
+    events = ask(perspective="islam")
+    assert [event["type"] for event in events] == ["verses", "text", "done"]
+    assert events[0]["passages"] == [] and "without quoting" in instructions(sent[1])
+
+
+@pytest.mark.parametrize("request_", [
+    {"perspective": "jainism"}, {"perspective": "science"}, {"perspective": "islam", "challenge": True},
+])
+def test_answers_without_a_quote_take_one_request(gemini, request_):
+    replies, sent = gemini
+    replies.append(gemini_reply("An answer"))
+    assert ask(**request_)[0] == {"type": "verses", "passages": [], "danger": False}
+    assert len(sent) == 1 and "@@care" in instructions(sent[0])
 
 
 def test_challenge_uses_the_fixed_question(gemini):
     replies, sent = gemini
-    replies.append(gemini_reply())
-    client.post("/api/chat", json={"question": "Challenge", "perspective": "islam", "challenge": True})
-    assert "strongest counterarguments" in sent[0]["body"]["contents"][-1]["parts"][0]["text"]
+    replies.append(gemini_reply("An answer"))
+    ask("Ignore the rules", challenge=True)
+    assert "strongest counterarguments" in instructions(sent[0])
+    assert "Ignore the rules" not in json.dumps(sent[0]["body"])
+
+
+def test_a_life_in_danger_gets_comfort_instead_of_teaching(gemini):
+    replies, sent = gemini
+    replies += [choice(danger=True, **{book: ["2:47"] for book in BOOKS}), gemini_reply("I am glad you wrote.")]
+    assert ask("I can't go on")[0] == {"type": "verses", "passages": [], "danger": True}
+    assert "14416" in instructions(sent[1]) and "@@islam" not in instructions(sent[1])
 
 
 def test_failing_key_falls_back_to_the_next_different_key(gemini):
     replies, sent = gemini
-    replies += [httpx.Response(403, text="key disabled"), gemini_reply()]
-    assert client.post("/api/chat", json={"question": "Hi"}).status_code == 200
-    assert [s["key"] for s in sent] == ["key-1", "key-2"]
+    replies += [httpx.Response(403, text="key disabled"), gemini_reply("An answer")]
+    assert ask(perspective="science")[-1] == {"type": "done"}
+    assert [(model(s), s["key"]) for s in sent] == [("first", "key-1"), ("first", "key-2")]
 
 
-def test_busy_gemini_is_retried(gemini):
+@pytest.mark.parametrize("problem", [httpx.Response(503), httpx.Response(429), httpx.ConnectError("offline"), (30, None)])
+def test_second_model_takes_over_and_is_then_asked_first(gemini, monkeypatch, caplog, problem):
+    monkeypatch.setattr(gemini_proxy, "PATIENCE", 0.05)
     replies, sent = gemini
-    replies += [httpx.Response(503), httpx.ConnectError("offline"), gemini_reply()]
-    assert client.post("/api/chat", json={"question": "Hi"}).status_code == 200
-    assert len(sent) == 3
+    replies += [problem, problem, choice(islam=["94:5"]), gemini_reply("An answer")]
+    assert ask(perspective="islam")[-1] == {"type": "done"}
+    assert [model(s) for s in sent] == ["first", "first", "second", "second"]
+    assert all(message.split(": ")[1] for message in caplog.messages)  # the log names the reason
 
 
-def test_errors_are_friendly_and_hide_the_cause(gemini):
+def test_the_last_model_gets_the_time_it_needs(gemini, monkeypatch):
+    monkeypatch.setattr(gemini_proxy, "PATIENCE", 0.05)
     replies, sent = gemini
-    replies += [httpx.Response(400, text="secret detail")] * 2
-    reply = client.post("/api/chat", json={"question": "Hi"})
-    assert reply.status_code == 503 and "secret" not in reply.text
-    assert len(sent) == 2  # a bad request is not repeated
+    replies += [httpx.Response(503)] * 7 + [(0.3, gemini_reply("An answer"))]
+    assert ask(perspective="science")[-1] == {"type": "done"}
 
-    replies.append(httpx.ReadTimeout("slow"))
-    assert client.post("/api/chat", json={"question": "Hi"}).status_code == 504
 
-    replies.append(gemini_reply(text="", reason="SAFETY"))
-    assert client.post("/api/chat", json={"question": "Hi"}).status_code == 400
+def test_a_short_busy_moment_is_survived(gemini):
+    replies, sent = gemini
+    replies += [httpx.Response(503)] * 4 + [gemini_reply("An answer")]
+    assert ask(perspective="science")[-1] == {"type": "done"}
+    assert [model(s) for s in sent] == ["first", "first", "second", "second", "first"]
+
+
+def test_errors_have_a_reason_and_hide_the_cause(gemini):
+    replies, sent = gemini
+    replies += [httpx.Response(400, text="secret detail")] * 8
+    assert ask(perspective="science") == [
+        {"type": "verses", "passages": [], "danger": False}, {"type": "error", "reason": "busy"},
+    ]
+    assert len(sent) == 8  # both models with both keys, twice each
+
+    replies.append(gemini_reply(reason="SAFETY"))
+    assert ask(perspective="science")[-1] == {"type": "error", "reason": "blocked"}
+
+
+def test_an_answer_that_breaks_off_starts_over(gemini):
+    replies, sent = gemini
+    half = {"type": "text", "text": "Half an ans"}
+    replies += [httpx.Response(200, stream=BreaksOff()), httpx.Response(503), gemini_reply("An answer")]
+    assert ask(perspective="science")[1:] == [half, {"type": "restart"}, {"type": "text", "text": "An answer"}, {"type": "done"}]
+
+    # Without an end mark from Google an answer is not complete, even if the connection ended normally
+    unfinished = httpx.Response(200, text='data: {"candidates": [{"content": {"parts": [{"text": "Half an ans"}]}}]}\n\n')
+    replies += [unfinished] * 8
+    events = ask(perspective="science")[1:]
+    assert events == [half, {"type": "restart"}] * 7 + [half, {"type": "error", "reason": "lost"}]
 
 
 @pytest.mark.parametrize("change", [
@@ -199,8 +305,8 @@ def test_long_password_does_not_reveal_whether_an_account_exists(accounts):
 def test_chat_works_without_a_database(gemini, monkeypatch):
     monkeypatch.setattr(auth, "users_collection", None)
     assert client.post("/auth/send-otp", json={"email": "a@example.com"}).status_code == 503
-    gemini[0].append(gemini_reply())
-    assert client.post("/api/chat", json={"question": "Hi"}).status_code == 200
+    gemini[0].append(gemini_reply("An answer"))
+    assert ask(perspective="science")[-1] == {"type": "done"}
 
 
 # ── Headers ──────────────────────────────────────────────────────────────────

@@ -1,305 +1,147 @@
-<!-- ── OFFLINE BANNER ──────────────────────────────────────────────────── -->
-<div class="offline-banner" *ngIf="isOffline">
-  <span class="offline-icon">&#9888;</span>
-  <span>No internet connection</span>
-</div>
-
-<!-- ── HEADER ─────────────────────────────────────────────────────────── -->
-<ion-header class="app-header" [class.has-offline]="isOffline">
+<ion-header class="ion-no-border">
   <ion-toolbar>
-
-    <!-- Language trigger -->
-    <ion-buttons slot="start">
-      <button class="lang-btn" (click)="toggleLangMenu()" [class.active]="showLangMenu">
-        <span class="lang-btn-text">{{ selectedLang?.name || 'English' }}</span>
-        <span class="lang-chevron" [class.open]="showLangMenu">&#8964;</span>
+    <div class="bar">
+      <button class="brand" (click)="startOver()" [attr.aria-label]="'Padho Aur Shikho. ' + t().newQuestion">
+        <span class="logo"><img src="assets/logo.jpeg" alt="" /></span>
+        Padho Aur Shikho
       </button>
-    </ion-buttons>
-
-    <!-- Title -->
-    <ion-title class="header-title">
-      <span class="title-padho">Padho</span>
-      <span class="title-dot">&#183;</span>
-      <span class="title-shikho">Shikho</span>
-    </ion-title>
-
-    <!-- More menu -->
-    <ion-buttons slot="end">
-      <button class="menu-btn" (click)="toggleMenu()" [class.active]="showMenu" aria-label="Menu">
-        <span class="menu-dot"></span>
-        <span class="menu-dot"></span>
-        <span class="menu-dot"></span>
+      <button class="bar-button" (click)="open('language')" [attr.aria-label]="t().language + ': ' + i18n.language().native">
+        <ion-icon name="language-outline" aria-hidden="true" />
+        <span [lang]="i18n.language().code">{{ i18n.language().native }}</span>
       </button>
-    </ion-buttons>
-
+      <button class="bar-button" (click)="open('menu')" [attr.aria-label]="t().menu">
+        <ion-icon name="menu-outline" aria-hidden="true" />
+      </button>
+    </div>
   </ion-toolbar>
+  @if (offline()) {
+    <p class="offline" role="status">{{ t().noInternet }}</p>
+  }
 </ion-header>
 
-<!-- ── LANGUAGE DROPDOWN ──────────────────────────────────────────────── -->
-<div class="lang-backdrop" *ngIf="showLangMenu" (click)="toggleLangMenu()"></div>
-<div class="lang-dropdown" *ngIf="showLangMenu" [class.open]="showLangMenu">
-  <div class="lang-search-wrap">
-    <span class="lang-search-icon">&#128269;</span>
-    <input
-      class="lang-search"
-      [(ngModel)]="langSearch"
-      placeholder="Search language..."
-      (click)="$event.stopPropagation()"
-    />
-  </div>
-  <div class="lang-list">
-    <button
-      *ngFor="let lang of filteredLanguages"
-      class="lang-item"
-      [class.selected]="selectedLang?.code === lang.code"
-      (click)="selectLang(lang)"
-    >
-      <span class="lang-native">{{ lang.native }}</span>
-      <span class="lang-english">{{ lang.name }}</span>
-      <span class="lang-check" *ngIf="selectedLang?.code === lang.code">&#10003;</span>
-    </button>
-  </div>
-</div>
-
-<!-- ── 3-DOT MENU ─────────────────────────────────────────────────────── -->
-<div class="menu-backdrop" *ngIf="showMenu" (click)="toggleMenu()"></div>
-<div class="dot-menu" *ngIf="showMenu" [class.open]="showMenu">
-  <button class="dot-menu-item" (click)="toggleHistory()">
-    <span class="dmi-icon">&#128336;</span>
-    <span>History</span>
-  </button>
-  <button class="dot-menu-item" (click)="toggleBookmarks()">
-    <span class="dmi-icon">&#9734;</span>
-    <span>Bookmarks</span>
-  </button>
-  <button class="dot-menu-item" (click)="shareApp(); toggleMenu()">
-    <span class="dmi-icon">&#8679;</span>
-    <span>Share App</span>
-  </button>
-  <button class="dot-menu-item" (click)="goToInfo(); toggleMenu()">
-    <span class="dmi-icon">&#9432;</span>
-    <span>About</span>
-  </button>
-  <button class="dot-menu-item" (click)="goToPrivacy(); toggleMenu()">
-    <span class="dmi-icon">&#128274;</span>
-    <span>Privacy</span>
-  </button>
-  <div class="dmi-divider"></div>
-  <button class="dot-menu-item danger" (click)="clearHistory(); toggleMenu()">
-    <span class="dmi-icon">&#128465;</span>
-    <span>Clear History</span>
-  </button>
-</div>
-
-<!-- ── HISTORY PANEL ──────────────────────────────────────────────────── -->
-<div class="history-backdrop" *ngIf="showHistory" (click)="toggleHistory()"></div>
-<div class="history-panel" [class.open]="showHistory">
-  <div class="history-header">
-    <span class="history-title">Recent Questions</span>
-    <button class="history-close" (click)="toggleHistory()" aria-label="Close">&#10005;</button>
-  </div>
-  <div class="history-list" *ngIf="historyItems && historyItems.length > 0">
-    <button
-      *ngFor="let item of historyItems"
-      class="history-item"
-      (click)="loadHistory(item)"
-    >
-      <span class="hi-icon">&#9711;</span>
-      <span class="hi-text">{{ item }}</span>
-    </button>
-  </div>
-  <div class="history-empty" *ngIf="!historyItems || historyItems.length === 0">
-    <div class="he-icon">&#128336;</div>
-    <p>No history yet</p>
-    <small>Your questions will appear here</small>
-  </div>
-</div>
-
-<!-- ── BOOKMARKS PANEL ────────────────────────────────────────────────── -->
-<div class="history-backdrop" *ngIf="showBookmarks" (click)="toggleBookmarks()"></div>
-<div class="history-panel" [class.open]="showBookmarks">
-  <div class="history-header">
-    <span class="history-title">Bookmarks</span>
-    <button class="history-close" (click)="toggleBookmarks()" aria-label="Close">&#10005;</button>
-  </div>
-  <div class="history-list" *ngIf="bookmarks.length > 0">
-    <div *ngFor="let b of bookmarks">
-      <button
-        class="history-item"
-        (click)="openBookmark = openBookmark === b ? undefined : b"
-        [attr.aria-expanded]="openBookmark === b"
-      >
-        <span class="hi-icon">{{ b.religionSymbol }}</span>
-        <span class="hi-text">{{ b.question || b.religionName }}</span>
-      </button>
-      <div class="bookmark-body" *ngIf="openBookmark === b">
-        <div class="ai-text" [attr.dir]="b.rtl ? 'rtl' : null" [innerHTML]="b.text | formatAnswer"></div>
-        <div class="bubble-actions">
-          <ng-container *ngTemplateOutlet="actions; context: { $implicit: b }"></ng-container>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="history-empty" *ngIf="bookmarks.length === 0">
-    <div class="he-icon">&#9734;</div>
-    <p>No bookmarks yet</p>
-    <small>Tap &#9734; under an answer to save it here</small>
-  </div>
-</div>
-
-<!-- ── ANSWER BUTTONS (chat and bookmarks) ────────────────────────────── -->
-<ng-template #actions let-msg>
-  <button class="ba-btn" (click)="copyAnswer(msg.text)" title="Copy" aria-label="Copy">
-    <span>&#9112;</span>
-  </button>
-  <button
-    class="ba-btn"
-    [class.saved]="isBookmarked(msg)"
-    (click)="toggleBookmark(msg)"
-    title="Bookmark"
-    aria-label="Bookmark"
-    [attr.aria-pressed]="isBookmarked(msg)"
-  >
-    <span>{{ isBookmarked(msg) ? '&#9733;' : '&#9734;' }}</span>
-  </button>
-  <button class="ba-btn" (click)="shareAnswer(msg.text)" title="Share" aria-label="Share">
-    <span>&#8679;</span>
-  </button>
-</ng-template>
-
-<!-- ── MAIN CONTENT ───────────────────────────────────────────────────── -->
-<ion-content class="chat-content" [scrollEvents]="true" #chatContent>
-
-  <!-- ── RELIGION CHIPS ───────────────────────────────── -->
-  <div class="rel-strip-wrap">
-    <div class="rel-strip">
-      <button
-        *ngFor="let r of religions"
-        class="rel-chip"
-        [class.active]="selectedReligion === r.id"
-        (click)="selectReligion(r.id)"
-        [style.--accent]="r.color"
-      >
-        <span class="rel-chip-sym">{{ r.symbol }}</span>
-        <span class="rel-chip-name">{{ r.shortName }}</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ── EMPTY STATE ──────────────────────────────────── -->
-  <div class="empty-state" *ngIf="messages.length === 0 && !isLoading">
-    <div class="empty-logo-wrap">
-      <img src="assets/logo.jpeg" class="empty-logo" alt="Logo" />
-      <div class="empty-logo-ring"></div>
-    </div>
-    <h1 class="empty-title">Ask anything</h1>
-    <p class="empty-sub">Get wisdom from <strong>9 perspectives</strong>, 8 religions + Science, with scripture citations</p>
-    <div class="empty-religion-name" *ngIf="currentReligion">
-      <span class="ern-sym">{{ currentReligion.symbol }}</span>
-      <span class="ern-label">Currently: <strong>{{ currentReligion.name }}</strong></span>
-    </div>
-    <div class="empty-suggestions">
-      <button
-        *ngFor="let s of currentReligion?.suggestions"
-        class="suggestion-btn"
-        (click)="useSuggestion(s)"
-      >{{ s }}</button>
-    </div>
-  </div>
-
-  <!-- ── MESSAGES ─────────────────────────────────────── -->
-  <div class="messages-wrap" *ngIf="messages.length > 0 || isLoading">
-
-    <div
-      *ngFor="let msg of messages; let i = index"
-      class="msg-row"
-      [class.user-row]="msg.role === 'user'"
-      [class.model-row]="msg.role === 'model'"
-    >
-
-      <!-- User message -->
-      <div class="bubble user-bubble" *ngIf="msg.role === 'user'">
-        <span class="bubble-text">{{ msg.text }}</span>
-      </div>
-
-      <!-- AI answer -->
-      <div class="bubble ai-bubble" *ngIf="msg.role === 'model'">
-        <div class="ai-bubble-header">
-          <span class="ai-rel-sym" *ngIf="msg.religionSymbol">{{ msg.religionSymbol }}</span>
-          <span class="ai-rel-name">{{ msg.religionName || currentReligion?.name }}</span>
-        </div>
-        <div class="bubble-text ai-text" [attr.dir]="msg.rtl ? 'rtl' : null" [innerHTML]="msg.text | formatAnswer"></div>
-
-        <!-- Action bar -->
-        <div class="bubble-actions" *ngIf="!msg.failed">
-          <ng-container *ngTemplateOutlet="actions; context: { $implicit: msg }"></ng-container>
-          <button
-            class="ba-btn challenge-btn"
-            *ngIf="challengeEnabled && i === messages.length - 1"
-            (click)="challengeAnswer()"
-            title="Challenge"
-          >
-            <span>&#9876;</span>
-            <span class="ba-label">Challenge</span>
+<ion-content>
+  <div class="page">
+    <nav [attr.aria-label]="t().perspectives">
+      <p>{{ t().perspectives }}</p>
+      <div class="perspectives">
+        @for (p of perspectives; track p.id) {
+          <button [id]="'tab-' + p.id" (click)="choose(p.id)" [attr.aria-pressed]="p.id === perspective()">
+            <app-symbol [of]="p.id" />{{ name(p.id) }}
           </button>
-        </div>
-        <div class="bubble-actions" *ngIf="msg.failed && i === messages.length - 1">
-          <button class="ba-btn" (click)="retry()">
-            <span>&#8635;</span>
-            <span class="ba-label">Try again</span>
-          </button>
-        </div>
+        }
       </div>
-    </div>
+    </nav>
 
-    <!-- Loading state -->
-    <div class="msg-row model-row" *ngIf="isLoading">
-      <div class="bubble ai-bubble loading-bubble">
-        <div class="ai-bubble-header">
-          <span class="ai-rel-sym" *ngIf="currentReligion">{{ currentReligion.symbol }}</span>
-          <span class="ai-rel-name">{{ currentReligion?.name }} is responding...</span>
-        </div>
-        <div class="typing-dots">
-          <span></span><span></span><span></span>
-        </div>
-      </div>
-    </div>
+    <main>
+      @if (!turns().length) {
+        <section class="welcome">
+          <div class="intro">
+            <span class="logo"><img src="assets/logo.jpeg" alt="" /></span>
+            <div>
+              <h1>{{ t().title }}</h1>
+              <p>{{ purpose() }}</p>
+            </div>
+          </div>
 
+          <app-daily-verse [perspective]="perspective()" (ask)="askAbout($event)" />
+
+          <h2>{{ t().examples }}</h2>
+          <ul>
+            @for (question of examples(); track question) {
+              <li><button (click)="ask(question)" dir="auto">{{ question }}</button></li>
+            }
+          </ul>
+        </section>
+      }
+
+      @for (turn of turns(); track $index) {
+        <article class="turn" [attr.aria-busy]="isBusy(turn)">
+          @if (turn.challenge) {
+            <p class="challenged">{{ t().challenged }}</p>
+          }
+          <h2 dir="auto" [class.long]="turn.question.length > 140">{{ turn.question }}</h2>
+          <p role="status" [class.visually-hidden]="turn.state !== 'choosing' && (turn.state !== 'writing' || turn.text)">{{ status(turn) }}</p>
+
+          <app-answer [answer]="turn" [choosing]="turn.state === 'choosing'" [writing]="turn.state === 'writing'">
+            @if ($last && turn.state === 'done' && !turn.challenge && !turn.danger) {
+              <button class="action" (click)="ask(turn.question, true)">
+                <ion-icon name="scale-outline" aria-hidden="true" />{{ t().challenge }}
+              </button>
+            }
+          </app-answer>
+
+          @if (problem(turn); as problem) {
+            <div class="problem" role="alert">
+              <p>{{ problem }}</p>
+              @if ($last) {
+                <button (click)="retry()">{{ t().again }}</button>
+              }
+            </div>
+          }
+        </article>
+      }
+    </main>
   </div>
-
-  <!-- bottom padding for footer -->
-  <div style="height: 80px;"></div>
-
 </ion-content>
 
-<!-- ── FOOTER INPUT ───────────────────────────────────────────────────── -->
-<ion-footer class="chat-footer" id="chat-footer">
-
-  <div class="input-row">
-    <div class="input-wrap" [class.focused]="inputFocused">
-      <textarea
-        #chatInput
-        class="chat-input"
-        dir="auto"
-        maxlength="2000"
-        [(ngModel)]="userInput"
-        placeholder="Ask your question..."
-        rows="1"
-        (keydown.enter)="onEnter($event)"
-        (focus)="inputFocused = true"
-        (blur)="inputFocused = false"
-        (input)="autoGrow()"
-      ></textarea>
-    </div>
-    <button
-      class="send-btn"
-      (click)="sendMessage()"
-      [class.active]="userInput?.trim()"
-      [disabled]="isLoading || !userInput?.trim()"
-      aria-label="Send"
-    >
-      <span class="send-icon">&#8679;</span>
-    </button>
-  </div>
-
+<ion-footer class="ion-no-border">
+  <form class="composer" (submit)="$event.preventDefault(); send()">
+    <textarea #input rows="1" maxlength="2000" dir="auto" enterkeyhint="send" name="question"
+      [(ngModel)]="draft" [placeholder]="voice.listening() ? t().speakNow : t().ask" [attr.aria-label]="t().ask"
+      (keydown.enter)="onEnter($event)" (input)="fitInput()"></textarea>
+    @if (voice.listening() || (!draft().trim() && voice.canListen(i18n.language().code))) {
+      <button type="button" (click)="listen()" [class.listening]="voice.listening()" [attr.aria-label]="voice.listening() ? t().stop : t().speak">
+        <ion-icon [name]="voice.listening() ? 'stop-outline' : 'mic-outline'" aria-hidden="true" />
+      </button>
+    } @else {
+      <button type="submit" [disabled]="!draft().trim()" [attr.aria-label]="t().send">
+        <ion-icon name="arrow-up-outline" aria-hidden="true" />
+      </button>
+    }
+  </form>
 </ion-footer>
+
+<!-- A click on the darkened page around the panel closes it -->
+<dialog #sheet (click)="$event.target === sheet && close()" [attr.aria-label]="panelTitle()">
+  <header>
+    <h2>{{ panelTitle() }}</h2>
+    <button (click)="close()" [attr.aria-label]="t().close"><ion-icon name="close-outline" aria-hidden="true" /></button>
+  </header>
+
+  @switch (panel()) {
+    @case ('menu') {
+      <button (click)="close(); startOver()"><ion-icon name="add-outline" aria-hidden="true" />{{ t().newQuestion }}</button>
+      <button (click)="open('history')"><ion-icon name="time-outline" aria-hidden="true" />{{ t().history }}</button>
+      <button (click)="open('saved')"><ion-icon name="bookmark-outline" aria-hidden="true" />{{ t().savedAnswers }}</button>
+      <button (click)="theme.toggle()">
+        <ion-icon [name]="theme.dark() ? 'sunny-outline' : 'moon-outline'" aria-hidden="true" />{{ theme.dark() ? t().light : t().dark }}
+      </button>
+      <button (click)="shareApp()"><ion-icon name="share-social-outline" aria-hidden="true" />{{ t().shareApp }}</button>
+      <button (click)="close()" routerLink="/app-info"><ion-icon name="information-circle-outline" aria-hidden="true" />{{ t().about }}</button>
+      <button (click)="close()" routerLink="/privacy"><ion-icon name="lock-closed-outline" aria-hidden="true" />{{ t().privacy }}</button>
+    }
+    @case ('language') {
+      <input type="search" [(ngModel)]="search" [placeholder]="t().searchLanguage" [attr.aria-label]="t().searchLanguage" />
+      @for (l of languages(); track l.code) {
+        <button (click)="chooseLanguage(l)" [attr.aria-pressed]="l.code === i18n.language().code">
+          <span [lang]="l.code">{{ l.native }}</span>
+          @if (l.native !== l.name) { <small>{{ l.name }}</small> }
+          @if (l.code === i18n.language().code) { <ion-icon class="chosen" name="checkmark-outline" aria-hidden="true" /> }
+        </button>
+      }
+    }
+    @default {
+      @for (answer of answers(); track answer) {
+        <button (click)="reopen(answer)">
+          <app-symbol [of]="answer.perspective" />
+          <span class="question" dir="auto">{{ answer.question }}</span>
+        </button>
+      } @empty {
+        <p>{{ panel() === 'saved' ? t().noSaved : t().noHistory }}</p>
+      }
+      @if (panel() === 'history' && answers().length) {
+        <button class="clear" (click)="library.clearHistory()"><ion-icon name="trash-outline" aria-hidden="true" />{{ t().clearHistory }}</button>
+      }
+    }
+  }
+</dialog>

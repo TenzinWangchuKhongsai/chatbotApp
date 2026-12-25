@@ -1,2 +1,71 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+@use 'fonts';
+
+/* The colors of the app: blue ink and gold on white paper, as in old illuminated manuscripts.
+   The dark look follows the device, unless the reader has chosen one (theme.service.ts). */
+
+@mixin light {
+  color-scheme: light;
+
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface2: #F4F6FB;
+  --surface3: #E6EAF4;
+  --text: #1B2340;
+  --text-dim: #3F4765;
+  --text-muted: #5F6680;
+  --gold: #C9901C;        /* Lines and ornaments */
+  --gold-light: #85590A;  /* Dark enough for text */
+  --gold-dim: #85590A;
+  --gold-pale: rgb(201 144 28 / 0.1);
+  --border-gold: rgb(201 144 28 / 0.4);
+  --border-faint: rgb(27 35 64 / 0.14);
+  --ink-line: rgb(27 35 64 / 0.55);
+  --scripture: #1B2340;
+  --button: #1B2340;
+  --on-button: #FFFFFF;
+  --care: #1D4E63;
+  --on-care: #FFFFFF;
+}
+
+@mixin dark {
+  color-scheme: dark;
+
+  --bg: #0D1530;
+  --surface: #141E42;
+  --surface2: #182349;
+  --surface3: #26336A;
+  --text: #ECE7DA;
+  --text-dim: #CFCCC6;
+  --text-muted: #A6AABF;
+  --gold: #D9A441;
+  --gold-light: #E9C06A;
+  --gold-dim: #E9C06A;
+  --gold-pale: rgb(233 192 106 / 0.13);
+  --border-gold: rgb(217 164 65 / 0.45);
+  --border-faint: rgb(236 231 218 / 0.17);
+  --ink-line: rgb(126 146 214 / 0.6);
+  --scripture: #F3DDA4;
+  --button: #E9C06A;
+  --on-button: #0D1530;
+  --care: #BFE0EA;
+  --on-care: #0E2C39;
+}
+
+:root {
+  @include light;
+
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --font-book: 'Tiro', 'Frank Ruhl Libre', Georgia, serif;
+
+  --ion-font-family: var(--font-text);
+  --ion-background-color: var(--bg);
+  --ion-text-color: var(--text);
+  --ion-toolbar-background: var(--bg);
+  --ion-toolbar-color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { @include dark; }
+}
+
+:root[data-theme='dark'] { @include dark; }

@@ -1,0 +1,22 @@
+<figure class="frame" [class.empty]="!view()">
+  <app-symbol [of]="perspective()" />
+
+  @if (view(); as v) {
+    <blockquote class="scripture" [class]="v.size" [lang]="v.language" [dir]="v.direction" [attr.cite]="passage()!.url">{{ v.scripture }}</blockquote>
+    @if (v.meaning) {
+      <p class="meaning" [lang]="v.meaningLanguage" [dir]="v.meaningDirection">{{ v.meaning }}</p>
+    } @else if (v.waiting) {
+      <p class="meaning waiting" aria-hidden="true"></p>
+    }
+    <figcaption>
+      <a [href]="passage()!.url" target="_blank" rel="noopener">{{ v.place }}</a>
+      <span>{{ v.proof }}</span>
+      @if (!writing()) {
+        <div class="actions">
+          <button class="action" (click)="sharePicture()"><ion-icon name="image-outline" aria-hidden="true" />{{ t().picture }}</button>
+          <ng-content />
+        </div>
+      }
+    </figcaption>
+  }
+</figure>

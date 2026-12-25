@@ -28,6 +28,10 @@ describe('formatAnswer', () => {
     expect(html.match(/&lt;img/g)?.length).toBe(5);
   });
 
+  it('hides the first half of a bold mark while the rest is being written', () => {
+    expect(formatAnswer('Call **Tele-MA')).toBe('<p>Call Tele-MA</p>');
+  });
+
   it('keeps headings, list numbers and emphasis', () => {
     expect(formatAnswer('### ☪ Islam\n1. First\n- Second\n---\n*Third* & ***last***')).toBe(
       '<h3>☪ Islam</h3><p class="list-item">1. First</p><p class="list-item">• Second</p>' +

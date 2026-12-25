@@ -33,3 +33,9 @@ export const LANGUAGES: Language[] = [
   { code: 'raj', name: 'Rajasthani', native: 'राजस्थानी' },
   { code: 'chhattisgarhi', name: 'Chhattisgarhi', native: 'छत्तीसगढ़ी' },
 ];
+
+/** Writing direction for a language code, also for the languages of the scriptures. */
+export function direction(code: string): 'ltr' | 'rtl' | 'auto' {
+  if (!code) return 'auto';
+  return ['ar', 'he'].includes(code) || LANGUAGES.find(l => l.code === code)?.rtl ? 'rtl' : 'ltr';
+}

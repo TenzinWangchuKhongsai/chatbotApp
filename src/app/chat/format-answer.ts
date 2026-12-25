@@ -12,7 +12,8 @@ function formatInline(text: string): string {
   return escapeHtml(text)
     .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>');
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\*\*/g, '');  // half of a pair, while the answer is still being written
 }
 
 // Lines that start something new, so they can't be the next line of a quote

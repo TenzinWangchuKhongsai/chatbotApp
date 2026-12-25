@@ -1,413 +1,266 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import {
-  IonContent, IonHeader, IonToolbar, IonTitle,
-  IonFooter, IonButtons, ToastController
-} from '@ionic/angular/standalone';
+import { RouterLink } from '@angular/router';
+import { IonContent, IonFooter, IonHeader, IonIcon, IonToolbar } from '@ionic/angular/standalone';
 
-import { environment } from '../../environments/environment';
-import { LANGUAGES, Language } from '../languages';
-import { PERSPECTIVES, Perspective } from '../perspectives';
-import { FormatAnswerPipe, toPlainText } from './format-answer';
+import { Answer, answerAsText } from '../chat/answer';
+import { AnswerComponent } from '../chat/answer.component';
+import { askBackend, Problem } from '../chat/chat-api';
+import { Library } from '../chat/library';
+import { ShareService } from '../chat/share.service';
+import { withTranslations } from '../daily/daily';
+import { DailyVerseComponent } from '../daily/daily-verse.component';
+import { I18nService, Texts } from '../i18n/i18n.service';
+import { Language, LANGUAGES } from '../languages';
+import { PERSPECTIVES } from '../perspectives';
+import { SymbolComponent } from '../symbol.component';
+import { ThemeService } from '../theme.service';
+import { VoiceService } from '../voice.service';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
-interface Message {
-  role: 'user' | 'model';
-  text: string;
-  challenge?: boolean;      // User message sent with the Challenge button
-  question?: string;        // What a model message answers; the title in the bookmarks list
-  failed?: boolean;         // Error message instead of an answer
-  rtl?: boolean;            // Answer in a language written from right to left
-  religionName?: string;
-  religionSymbol?: string;
-}
-
-// ── Constants ──────────────────────────────────────────────────────────────
-
-const HISTORY_KEY    = 'pasi_history';
-const LANG_KEY       = 'pasi_lang';
-const BOOKMARK_KEY   = 'pasi_bookmarks';
 const MAX_TURN_CHARS = 30000;  // Same limit as ChatTurn in the backend's models.py
 
-// The website's address, for shared links. The phone app has it in environment.apiUrl.
-const SITE_URL       = environment.apiUrl || window.location.origin;
+/** A question in the chat, with as much of its answer as has arrived. */
+interface Turn extends Answer {
+  state: 'choosing' | 'writing' | 'done' | Problem;
+}
 
-// ── Component ──────────────────────────────────────────────────────────────
+type Panel = 'menu' | 'language' | 'history' | 'saved';
 
 @Component({
   selector: 'app-home',
   templateUrl: './home.page.html',
-  styleUrls: ['./home.page.scss'],
-  standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, IonFooter, IonButtons, FormatAnswerPipe],
+  styleUrl: './home.page.scss',
+  imports: [AnswerComponent, DailyVerseComponent, FormsModule, IonContent, IonFooter, IonHeader, IonIcon, IonToolbar, RouterLink, SymbolComponent],
 })
-export class HomePage implements OnInit, OnDestroy {
+export class HomePage implements OnDestroy {
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
+  protected readonly library = inject(Library);
+  protected readonly theme = inject(ThemeService);
+  protected readonly voice = inject(VoiceService);
+  private readonly share = inject(ShareService);
 
-  @ViewChild('chatContent') chatContent!: IonContent;
-  @ViewChild('chatInput') chatInput!: ElementRef<HTMLTextAreaElement>;
+  private readonly input = viewChild.required<ElementRef<HTMLTextAreaElement>>('input');
+  private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
+  private readonly content = viewChild.required(IonContent);
 
-  // ── State ────────────────────────────────────────────────────────────────
+  protected readonly perspectives = PERSPECTIVES;
+  protected readonly perspective = signal('all');
+  protected readonly turns = signal<Turn[]>([]);
+  protected readonly draft = signal('');
+  protected readonly offline = signal(!navigator.onLine);
+  private request?: AbortController;  // The answer being written
 
-  messages: Message[]    = [];
-  userInput              = '';
-  isLoading              = false;
-  isOffline              = false;
-  inputFocused           = false;
-  challengeEnabled       = false;
-  private request?: AbortController;  // The question being answered
+  // ── Connection ────────────────────────────────────────────────────────────
 
-  // Religion
-  religions              = PERSPECTIVES;
-  selectedReligion       = 'all';
+  private readonly checkConnection = () => this.offline.set(!navigator.onLine);
 
-  // Language
-  languages              = LANGUAGES;
-  selectedLang: Language = LANGUAGES[0];
-  showLangMenu           = false;
-  langSearch             = '';
+  constructor() {
+    window.addEventListener('online', this.checkConnection);
+    window.addEventListener('offline', this.checkConnection);
 
-  // Menus / panels
-  showMenu               = false;
-  showHistory            = false;
-  showBookmarks          = false;
-
-  // History
-  historyItems: string[] = [];
-
-  // Bookmarks
-  bookmarks: Message[]   = [];
-  openBookmark?: Message;             // The one shown in full
-
-  // Network listener
-  private onlineHandler  = () => { this.isOffline = false; };
-  private offlineHandler = () => { this.isOffline = true; };
-
-  constructor(private router: Router, private toasts: ToastController) {}
-
-  // ── Lifecycle ────────────────────────────────────────────────────────────
-
-  ngOnInit() {
-    this.isOffline = !navigator.onLine;
-    window.addEventListener('online',  this.onlineHandler);
-    window.addEventListener('offline', this.offlineHandler);
-    this.loadLangPreference();
-    this.loadHistoryItems();
-    this.loadBookmarks();
-  }
-
-  ngOnDestroy() {
-    window.removeEventListener('online',  this.onlineHandler);
-    window.removeEventListener('offline', this.offlineHandler);
-  }
-
-  // ── Computed ──────────────────────────────────────────────────────────────
-
-  get currentReligion(): Perspective | undefined {
-    return this.religions.find(r => r.id === this.selectedReligion);
-  }
-
-  get filteredLanguages(): Language[] {
-    if (!this.langSearch.trim()) return this.languages;
-    const q = this.langSearch.toLowerCase();
-    return this.languages.filter(l =>
-      l.name.toLowerCase().includes(q) || l.native.toLowerCase().includes(q)
-    );
-  }
-
-  // ── Religion ──────────────────────────────────────────────────────────────
-
-  selectReligion(id: string) {
-    this.selectedReligion = id;
-    // Reset conversation when switching perspective, and drop an answer still on its way
-    this.request?.abort();
-    this.messages = [];
-    this.isLoading = false;
-    this.challengeEnabled = false;
-  }
-
-  // ── Language ──────────────────────────────────────────────────────────────
-
-  toggleLangMenu() {
-    const open = !this.showLangMenu;
-    this.closeMenus();
-    this.showLangMenu = open;
-    this.langSearch   = '';
-  }
-
-  selectLang(lang: Language) {
-    this.selectedLang  = lang;
-    this.showLangMenu  = false;
-    this.langSearch    = '';
-    try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch {}
-  }
-
-  private loadLangPreference() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LANG_KEY) || 'null');
-      this.selectedLang = LANGUAGES.find(l => l.code === saved?.code) ?? LANGUAGES[0];
-    } catch {}
-  }
-
-  // ── Menu ──────────────────────────────────────────────────────────────────
-
-  toggleMenu() {
-    const open = !this.showMenu;
-    this.closeMenus();
-    this.showMenu = open;
-  }
-
-  private closeMenus() {
-    this.showMenu = this.showLangMenu = this.showHistory = this.showBookmarks = false;
-  }
-
-  // ── History ───────────────────────────────────────────────────────────────
-
-  toggleHistory() {
-    const open = !this.showHistory;
-    this.closeMenus();
-    this.showHistory = open;
-    this.loadHistoryItems();
-  }
-
-  private loadHistoryItems() {
-    try {
-      const saved = localStorage.getItem(HISTORY_KEY);
-      this.historyItems = saved ? JSON.parse(saved) : [];
-    } catch {
-      this.historyItems = [];
-    }
-  }
-
-  private saveToHistory(question: string) {
-    try {
-      const items: string[] = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      const filtered = items.filter(i => i !== question);
-      filtered.unshift(question);
-      const trimmed = filtered.slice(0, 50);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
-      this.historyItems = trimmed;
-    } catch {}
-  }
-
-  loadHistory(item: string) {
-    this.userInput = item;
-    this.showHistory = false;
-    this.autoGrow();
-  }
-
-  clearHistory() {
-    try { localStorage.removeItem(HISTORY_KEY); } catch {}
-    this.historyItems = [];
-  }
-
-  // ── Suggestions ───────────────────────────────────────────────────────────
-
-  useSuggestion(s: string) {
-    this.userInput = s;
-    this.sendMessage();
-  }
-
-  // ── Messaging ─────────────────────────────────────────────────────────────
-
-  sendMessage() {
-    const text = this.userInput.trim();
-    if (!text || this.isLoading) return;
-
-    this.userInput = '';
-    this.autoGrow();
-    this.saveToHistory(text);
-    this.ask(text);
-  }
-
-  challengeAnswer() {
-    if (!this.isLoading) this.ask('Challenge this answer', true);
-  }
-
-  /** Asks the last question again after an error. */
-  retry() {
-    const [question] = this.messages.splice(-2);  // the question and its error message
-    this.ask(question.text, question.challenge);
-  }
-
-  private async ask(question: string, challenge = false) {
-    const religion = this.currentReligion;
-    if (!religion) return;
-
-    const history  = this.answeredMessages();
-    const title    = challenge ? `Challenge: ${this.messages[this.messages.length - 1].question}` : question;
-    const request  = this.request = new AbortController();
-
-    this.messages.push({ role: 'user', text: question, challenge });
-    this.isLoading        = true;
-    this.challengeEnabled = false;
-    this.scrollToBottom();
-
-    const reply: Message = { role: 'model', text: '', religionName: religion.name, religionSymbol: religion.symbol };
-    try {
-      reply.text = await this.fetchAnswer({
-        question, challenge, history,
-        perspective: religion.id,
-        language:    this.selectedLang.name,
-      }, request.signal);
-      reply.question = title;
-      reply.rtl      = this.selectedLang.rtl;
-    } catch (err: any) {
-      reply.text   = err.message;
-      reply.failed = true;
-    }
-    if (request.signal.aborted) return;  // the perspective was switched while waiting
-
-    this.messages.push(reply);
-    this.isLoading        = false;
-    this.challengeEnabled = !challenge && !reply.failed;
-    this.scrollToLastMessage();
-  }
-
-  /** The last 3 answered questions with their answers, so Gemini can follow the conversation. */
-  private answeredMessages() {
-    return this.messages
-      .filter((m, i) => !m.failed && !this.messages[i + 1]?.failed)
-      .slice(-6)
-      .map(m => ({ role: m.role, text: m.text.slice(0, MAX_TURN_CHARS) }));
-  }
-
-  /** Gets an answer from our backend, which holds the Gemini key. Throws messages meant for the user. */
-  private async fetchAnswer(body: object, signal: AbortSignal): Promise<string> {
-    const res = await fetch(`${environment.apiUrl}/api/chat`, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(body),
-      signal,
-    }).catch(() => null);
-    if (!res) throw new Error('Could not reach the server. Please check your internet connection and try again.');
-
-    const data = await res.json().catch(() => null);
-    if (res.ok && data?.answer) return data.answer;
-    throw new Error(typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Please try again.');
-  }
-
-  // ── Bookmarks ─────────────────────────────────────────────────────────────
-
-  toggleBookmarks() {
-    const open = !this.showBookmarks;
-    this.closeMenus();
-    this.showBookmarks = open;
-    this.loadBookmarks();
-  }
-
-  isBookmarked(msg: Message): boolean {
-    return this.bookmarks.some(b => b.text === msg.text);
-  }
-
-  toggleBookmark(msg: Message) {
-    this.loadBookmarks();  // another tab may have changed them
-    const saved = this.isBookmarked(msg);
-    const bookmarks = saved
-      ? this.bookmarks.filter(b => b.text !== msg.text)
-      : [msg, ...this.bookmarks].slice(0, 100);
-    try {
-      localStorage.setItem(BOOKMARK_KEY, JSON.stringify(bookmarks));
-      this.bookmarks = bookmarks;
-      this.toast(saved ? 'Bookmark removed' : 'Bookmark saved');
-    } catch {
-      this.toast('Could not save the bookmark');
-    }
-  }
-
-  private loadBookmarks() {
-    try {
-      this.bookmarks = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '[]');
-    } catch {
-      this.bookmarks = [];
-    }
-  }
-
-  // ── Clipboard / Share ─────────────────────────────────────────────────────
-
-  copyAnswer(text: string) {
-    this.copy(toPlainText(text), 'Answer copied');
-  }
-
-  shareAnswer(text: string) {
-    const plain = toPlainText(text);
-    if (navigator.share) {
-      navigator.share({
-        title: 'Padho Aur Shikho India.faith',
-        text:  plain.length > 300 ? plain.slice(0, 300).trimEnd() + '…' : plain,
-        url:   SITE_URL,
-      }).catch(() => {});
-    } else {
-      this.copyAnswer(text);
-    }
-  }
-
-  shareApp() {
-    if (navigator.share) {
-      navigator.share({
-        title: 'Padho Aur Shikho India.faith',
-        text:  'Get wisdom from 8 religions + Science with scripture citations',
-        url:   SITE_URL,
-      }).catch(() => {});
-    } else {
-      this.copy(SITE_URL, 'Link copied');
-    }
-  }
-
-  private async copy(text: string, message: string) {
-    let copied = true;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // fallback for older Android WebViews
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      copied = document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    this.toast(copied ? message : 'Could not copy');
-  }
-
-  private async toast(message: string) {
-    const toast = await this.toasts.create({ message, duration: 1500, positionAnchor: 'chat-footer' });
-    await toast.present();
-  }
-
-  // ── Navigation ────────────────────────────────────────────────────────────
-
-  goToInfo()    { this.router.navigate(['/app-info']);  }
-  goToPrivacy() { this.router.navigate(['/privacy']);   }
-
-  // ── Input helpers ─────────────────────────────────────────────────────────
-
-  onEnter(event: KeyboardEvent) {
-    // While composing, Enter confirms a word typed with an Indian-language keyboard
-    if (!event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      this.sendMessage();
-    }
-  }
-
-  /** Makes the text box as tall as its text, once Angular has put the text in it. */
-  autoGrow() {
-    setTimeout(() => {
-      const ta = this.chatInput.nativeElement;
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, 100) + 'px';
+    // On phones not all perspectives fit side by side
+    effect(() => {
+      const id = this.perspective();
+      setTimeout(() => document.getElementById(`tab-${id}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
     });
   }
 
-  /** Long answers are read from the top, so show the start of the new one. */
-  private scrollToLastMessage() {
-    setTimeout(() => document.querySelector('.msg-row:last-child')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  /** Ionic keeps this page alive behind the other pages. */
+  ionViewWillLeave() {
+    this.voice.stopReading();
+    this.voice.stopListening();
   }
 
-  private scrollToBottom() {
-    setTimeout(() => this.chatContent?.scrollToBottom(300), 80);
+  ngOnDestroy() {
+    this.request?.abort();
+    window.removeEventListener('online', this.checkConnection);
+    window.removeEventListener('offline', this.checkConnection);
+  }
+
+  // ── Start ─────────────────────────────────────────────────────────────────
+
+  private readonly lastQuestion = signal('');
+
+  /** Example questions. After a change of perspective, the question asked before comes first. */
+  protected readonly examples = computed(() => {
+    const examples = this.t().questions[this.perspective() as keyof Texts['questions']];
+    return [...new Set([this.lastQuestion(), ...examples])].filter(Boolean);
+  });
+
+  protected readonly purpose = computed(() => {
+    const id = this.perspective();
+    if (id === 'all') return this.t().purpose;
+    return (id in this.t().books ? this.t().purposeOne : this.t().purposeNoVerse).replace('{name}', this.name(id));
+  });
+
+  protected name(id: string): string {
+    return this.t().names[id as keyof Texts['names']];
+  }
+
+  protected choose(perspective: string) {
+    this.startOver();
+    this.perspective.set(perspective);
+  }
+
+  protected askAbout(verse: { perspective: string; question: string }) {
+    this.choose(verse.perspective);
+    this.ask(verse.question);
+  }
+
+  protected startOver() {
+    this.request?.abort();
+    this.voice.stopReading();
+    this.lastQuestion.set(this.turns()[this.turns().length - 1]?.question ?? this.lastQuestion());
+    this.turns.set([]);
+  }
+
+  // ── Questions and answers ─────────────────────────────────────────────────
+
+  protected send() {
+    const question = this.draft().trim();
+    if (!question) return;
+    this.write('');
+    this.ask(question);
+  }
+
+  protected retry() {
+    const { question, challenge } = this.turns()[this.turns().length - 1];
+    this.turns.update(turns => turns.slice(0, -1));
+    this.ask(question, challenge);
+  }
+
+  protected async ask(question: string, challenge = false) {
+    this.request?.abort();
+    const request = this.request = new AbortController();
+    const { code, name } = this.i18n.language();
+
+    // An answer that was still on its way stays as it is, or goes if nothing has arrived
+    const before = this.turns().filter(turn => turn.text).map(turn => this.isBusy(turn) ? { ...turn, state: 'done' as const } : turn);
+    let turn: Turn = { question, challenge, perspective: this.perspective(), language: code, text: '', passages: [], state: 'choosing' };
+    const show = (change: Partial<Turn>) => {
+      turn = { ...turn, ...change };
+      this.turns.set([...before, turn]);
+    };
+    show({});
+    this.scrollToLastTurn();
+
+    const history = before.slice(-3).flatMap(({ question, ...answer }) => [
+      { role: 'user' as const, text: question },
+      { role: 'model' as const, text: answerAsText({ question, ...answer }, this.t()).slice(0, MAX_TURN_CHARS) },
+    ]);
+    const events = askBackend({ question, challenge, history, perspective: turn.perspective, language: name }, request.signal);
+    for await (const event of events) {
+      if (event.type === 'verses') event.passages = await withTranslations(event.passages, code);
+      if (request.signal.aborted) return;
+      switch (event.type) {
+        case 'verses': show({ passages: event.passages, danger: event.danger, state: 'writing' }); break;
+        case 'text': show({ text: turn.text + event.text }); break;
+        case 'restart': show({ text: '' }); break;
+        case 'error': show({ state: event.reason }); break;
+        case 'done':
+          show({ state: 'done' });
+          if (!challenge) this.library.remember(turn);
+      }
+    }
+  }
+
+  protected isBusy(turn: Turn): boolean {
+    return turn.state === 'choosing' || turn.state === 'writing';
+  }
+
+  protected problem(turn: Turn): string {
+    return this.t().problems[turn.state as Problem] ?? '';
+  }
+
+  /** The words that tell what is happening until there is something to read. */
+  protected status(turn: Turn): string {
+    if (turn.state === 'choosing') return turn.challenge ? this.t().writing : this.t().choosing;
+    if (turn.state === 'writing') return this.t().writing;
+    return turn.state === 'done' ? this.t().ready : '';
+  }
+
+  // ── Menu, languages, history and saved answers ────────────────────────────
+
+  protected readonly panel = signal<Panel>('menu');
+  protected readonly search = signal('');
+  protected readonly languages = computed(() => {
+    const search = this.search().trim().toLowerCase();
+    return LANGUAGES.filter(l => `${l.name} ${l.native}`.toLowerCase().includes(search));
+  });
+
+  protected readonly panelTitle = computed(() => ({
+    menu: this.t().menu, language: this.t().language, history: this.t().history, saved: this.t().savedAnswers,
+  })[this.panel()]);
+
+  protected readonly answers = computed(() => this.panel() === 'saved' ? this.library.saved() : this.library.history());
+
+  protected open(panel: Panel) {
+    this.panel.set(panel);
+    this.search.set('');
+    const sheet = this.sheet().nativeElement;
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+
+  protected close() {
+    this.sheet().nativeElement.close();
+  }
+
+  protected chooseLanguage(language: Language) {
+    this.i18n.choose(language);
+    this.close();
+  }
+
+  /** Shows an answer from the history or the saved ones, without asking again. */
+  protected reopen(answer: Answer) {
+    this.close();
+    this.startOver();
+    this.perspective.set(answer.perspective);
+    if (answer.text) {
+      this.turns.set([{ ...answer, state: 'done' }]);
+      this.content().scrollToTop();
+    } else {
+      this.write(answer.question);  // older versions kept only the question
+    }
+  }
+
+  protected shareApp() {
+    this.close();
+    this.share.share(`${this.t().title}. ${this.t().purpose}`);
+  }
+
+  // ── Input ─────────────────────────────────────────────────────────────────
+
+  protected onEnter(event: Event) {
+    const { shiftKey, isComposing } = event as KeyboardEvent;
+    // While composing, Enter confirms a word typed with an Indian-language keyboard
+    if (shiftKey || isComposing) return;
+    event.preventDefault();
+    this.send();
+  }
+
+  /** Writes what the person says into the box. They can correct it before they send it. */
+  protected async listen() {
+    if (this.voice.listening()) return this.voice.stopListening();
+    const problem = await this.voice.listen(this.i18n.language().code, text => this.write(text));
+    if (problem) this.share.toast(this.t()[problem]);
+  }
+
+  private write(text: string) {
+    this.draft.set(text);
+    setTimeout(() => this.fitInput());
+  }
+
+  /** Makes the box as tall as its text. */
+  protected fitInput() {
+    const input = this.input().nativeElement;
+    const borders = input.offsetHeight - input.clientHeight;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + borders}px`;
+  }
+
+  private scrollToLastTurn() {
+    setTimeout(() => document.querySelector('.turn:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 }

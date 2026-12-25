@@ -7,11 +7,13 @@
 
   <base href="/" />
 
-  <meta name="color-scheme" content="light" />
-  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0D1530" media="(prefers-color-scheme: dark)" />
+  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="msapplication-tap-highlight" content="no" />
-  <meta name="description" content="Get wisdom from 8 world religions and science on any question of life." />
+  <meta name="description" content="Ask any question of life. Eight faiths and science answer side by side, with the exact words of their scriptures." />
 
   <!-- Security: Referrer policy -->
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -21,7 +23,9 @@
   <!-- add to homescreen for ios -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Every page uses this typeface for its headings (theme/fonts.scss) -->
+  <link rel="preload" href="assets/fonts/tiro-latin.woff2" as="font" type="font/woff2" crossorigin />
 </head>
 
 <body>

@@ -1,57 +1,26 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import {
-  IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle
-} from '@ionic/angular/standalone';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 
-import { PERSPECTIVES } from '../perspectives';
+import { SymbolComponent } from '../symbol.component';
+
+/** Where the stored verses come from. The sources ask for these credits, Tanzil also for the link. */
+const BOOKS = [
+  { id: 'islam', name: 'Quran', url: 'https://tanzil.net', credit: 'Arabic text from the Tanzil Project, English by Marmaduke Pickthall' },
+  { id: 'hinduism', name: 'Bhagavad Gita', url: 'https://github.com/gita/gita', credit: 'Sanskrit, with the English of Shri Purohit Swami' },
+  { id: 'christianity', name: 'Bible', url: 'https://ebible.org', credit: 'World English Bible' },
+  { id: 'buddhism', name: 'Dhammapada', url: 'https://suttacentral.net/dhp', credit: 'Pali, with the English of Bhikkhu Sujato, from SuttaCentral' },
+  { id: 'judaism', name: 'Hebrew Bible', url: 'https://ebible.org', credit: 'Hebrew, with the English of the Jewish Publication Society, 1917' },
+  { id: 'sikhism', name: 'Guru Granth Sahib', url: 'https://github.com/shabados/database', credit: '109 chosen verses in Gurmukhi from Shabad OS, translated into English by AI' },
+  { id: 'zoroastrianism', name: 'Gathas of Zarathushtra', url: 'https://www.avesta.org', credit: 'English by C. Bartholomae, from avesta.org' },
+];
 
 @Component({
   selector: 'app-info',
   templateUrl: './app-info.page.html',
-  styleUrls: ['./app-info.page.scss'],
-  standalone: true,
-  imports: [CommonModule, IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle],
+  styleUrls: ['../text-page.scss', './app-info.page.scss'],
+  imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, RouterLink, SymbolComponent],
 })
-export class AppInfoPage implements OnInit, OnDestroy {
-  private observer: IntersectionObserver | null = null;
-
-  religions = PERSPECTIVES;
-
-  features = [
-    { icon: 'chat',    text: 'Ask anything about life, religion & history' },
-    { icon: 'sword',   text: 'Challenge & debate any answer' },
-    { icon: 'book',    text: 'A scripture quote and its source in every answer' },
-    { icon: 'globe',   text: '25 Indian languages supported' },
-    { icon: 'save',    text: 'Bookmark your favourite wisdom' },
-    { icon: 'share',   text: 'Share answers with anyone' },
-  ];
-
-  constructor(private router: Router) {}
-
-  goToFounder() { this.router.navigate(['/about']); }
-
-  ngOnInit() {
-    setTimeout(() => this.initScrollReveal(), 350);
-  }
-
-  private initScrollReveal() {
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            this.observer?.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
-    );
-    document.querySelectorAll('.reveal').forEach(el => this.observer!.observe(el));
-  }
-
-  ngOnDestroy() {
-    this.observer?.disconnect();
-  }
+export class AppInfoPage {
+  protected readonly books = BOOKS;
 }

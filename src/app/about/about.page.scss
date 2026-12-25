@@ -14,12 +14,14 @@
   --text-muted: #6B5333;
 
   --shadow-gold: 0 10px 40px rgba(201, 144, 28, 0.12);
+
+  font-synthesis-weight: none;  /* The typeface of the headings has only one weight */
 }
 
 .about-content {
   --background: var(--bg);
   --color: var(--text);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-text);
   scroll-behavior: smooth;
 }
 
@@ -108,7 +110,7 @@
 }
 
 .hero-name {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 52px;
   font-weight: 600;
@@ -178,11 +180,11 @@
 
   margin-bottom: 24px;
 
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 }
 
 .phi-text {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 32px;
   font-style: italic;
@@ -200,7 +202,7 @@
 }
 
 .phi-author {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-text);
 
   font-size: 12px;
 
@@ -233,7 +235,7 @@
 }
 
 .section-title {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 42px;
   font-weight: 600;
@@ -453,7 +455,7 @@
 }
 
 .tl-title {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 24px;
   font-weight: 600;
@@ -509,7 +511,7 @@
 
 .project-text {
   h2 {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-book);
 
     font-size: 34px;
 
@@ -541,7 +543,7 @@
   }
 
   .stat-num {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-book);
 
     font-size: 42px;
     font-weight: 700;
@@ -598,7 +600,7 @@
   }
 
   .int-title {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-book);
 
     font-size: 20px;
     font-weight: 600;
@@ -665,7 +667,7 @@
 }
 
 .final-quote {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 30px;
   font-style: italic;
@@ -713,7 +715,7 @@
 }
 
 .final-app {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-book);
 
   font-size: 22px;
 

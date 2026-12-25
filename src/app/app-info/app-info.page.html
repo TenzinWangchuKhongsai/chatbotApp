@@ -1,191 +1,72 @@
-<ion-header class="ai-header">
+<ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/home" text="" class="ai-back"></ion-back-button>
-    </ion-buttons>
-    <ion-title class="ai-header-title">About</ion-title>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/home" text="" /></ion-buttons>
+    <ion-title>About</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="info-content" [scrollEvents]="true">
+<ion-content>
+  <main>
+    <img class="logo" src="assets/logo.jpeg" alt="" />
+    <h1>Padho Aur Shikho India.faith</h1>
+    <p class="lead">Wisdom from every sacred tradition, for every question of life.</p>
 
-  <!-- ── HERO ──────────────────────────────────────────── -->
-  <div class="hero">
-    <div class="hero-bg-glow"></div>
-    <div class="hero-rings">
-      <div class="ring ring-1"></div>
-      <div class="ring ring-2"></div>
-      <div class="ring ring-3"></div>
-    </div>
-    <div class="hero-logo-wrap">
-      <img src="assets/logo.jpeg" class="hero-logo" alt="Padho Aur Shikho India" />
-      <div class="hero-logo-glow"></div>
-    </div>
-    <h1 class="hero-title">Padho Aur Shikho</h1>
-    <div class="hero-domain">India<span class="dot-faith">.faith</span></div>
-    <div class="hero-badge">Version 1.0.0</div>
-    <div class="hero-symbols">
-      <span>&#9770;</span>
-      <span>&#2384;</span>
-      <span>&#10013;</span>
-      <span>&#9784;</span>
-      <span>&#10017;</span>
-      <span>&#9772;</span>
-    </div>
-  </div>
-
-  <!-- ── TAGLINE ────────────────────────────────────────── -->
-  <div class="tagline-band reveal">
-    <div class="tagline-line"></div>
-    <p class="tagline">"Wisdom from Every Sacred Tradition — for Every Question of Life"</p>
-    <div class="tagline-line"></div>
-  </div>
-
-  <!-- ── WHAT IS THIS APP ──────────────────────────────── -->
-  <div class="section reveal">
-    <div class="section-eyebrow">About the App</div>
-    <h2 class="section-title">What is Padho Aur Shikho India.faith?</h2>
-    <p class="section-text">
-      An AI-powered spiritual wisdom chatbot that answers <strong>any question of life</strong> —
-      whether about morality, relationships, daily struggles, history, or direct religious topics —
-      through the lens of <strong>8 world religions plus Science</strong>.
-    </p>
-    <p class="section-text">
-      Every answer starts with a quote from scripture and ends with its source. The answers are
-      written by AI and can contain mistakes, so please check important quotes in the original text.
-    </p>
-    <div class="stat-row reveal">
-      <div class="stat-pill">
-        <span class="stat-num">9</span>
-        <span class="stat-lbl">Perspectives</span>
+    <section>
+      <h2>What it does</h2>
+      <div>
+        <p>Ask any question of life: about morality, relationships, daily struggles, history or religion. Eight world religions and science answer it, one at a time or side by side.</p>
+        <ul>
+          <li>See first what the traditions share and where they differ</li>
+          <li>Read the verse itself, in its own script, with a link to check it</li>
+          <li>Ask and read in 25 Indian languages</li>
+          <li>Speak your question and listen to the answer, where your browser can do that</li>
+          <li>Challenge an answer to hear the other side</li>
+          <li>Find a new verse here every day</li>
+          <li>Save answers, share them, and send a verse as a picture</li>
+        </ul>
+        <p>It is free, has no ads and needs no account.</p>
       </div>
-      <div class="stat-pill">
-        <span class="stat-num">25</span>
-        <span class="stat-lbl">Languages</span>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-num">100%</span>
-        <span class="stat-lbl">Free</span>
-      </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ── 8 SACRED TRADITIONS ───────────────────────────── -->
-  <div class="traditions-section">
-    <div class="section-eyebrow reveal">Sacred Sources</div>
-    <h2 class="section-title reveal">8 Traditions + Science</h2>
-    <div class="rel-grid">
-      <div
-        *ngFor="let r of religions; let i = index"
-        class="rel-card reveal"
-        [style.--delay]="(i * 60) + 'ms'"
-        [style.--accent]="r.color"
-      >
-        <div class="rel-symbol" [style.color]="r.color">{{ r.symbol }}</div>
-        <div class="rel-info">
-          <div class="rel-name">{{ r.name }}</div>
-          <div class="rel-sub">{{ r.sources }}</div>
-        </div>
-        <div class="rel-bar" [style.background]="r.color"></div>
+    <section>
+      <h2>Where the verses come from</h2>
+      <div>
+        <p>The words of scripture are stored in the app. The AI only chooses a verse, it cannot change its words. The explanations around it are written by AI and can be wrong.</p>
+        <ul class="books">
+          @for (book of books; track book.id) {
+            <li>
+              <app-symbol [of]="book.id" />
+              <a [href]="book.url" target="_blank" rel="noopener">{{ book.name }}</a>
+              <span>{{ book.credit }}</span>
+            </li>
+          }
+        </ul>
+        <p>For Jainism and science the AI writes a summary, without quotes.</p>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ── KEY FEATURES ──────────────────────────────────── -->
-  <div class="section reveal">
-    <div class="section-eyebrow">What you can do</div>
-    <h2 class="section-title">Key Features</h2>
-    <div class="feature-grid">
-      <div
-        *ngFor="let f of features; let i = index"
-        class="feature-card reveal"
-        [style.--delay]="(i * 80) + 'ms'"
-      >
-        <div class="fc-icon-wrap">
-          <div class="fc-dot"></div>
-        </div>
-        <div class="fc-text">{{ f.text }}</div>
+    <section>
+      <h2>Our mission</h2>
+      <div>
+        <p>To bridge the gap between ancient wisdom and modern questions, making the teachings of all world religions accessible to everyone, in every Indian language, on any device.</p>
+        <p>We believe that no matter what religion you follow, or don't follow, the wisdom of humanity's sacred traditions has something valuable to offer you.</p>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ── MISSION ───────────────────────────────────────── -->
-  <div class="mission-band reveal">
-    <div class="mission-glow"></div>
-    <div class="mission-inner">
-      <div class="section-eyebrow light">Our Purpose</div>
-      <h2 class="mission-title">Our Mission</h2>
-      <p class="mission-text">
-        To bridge the gap between <strong>ancient wisdom</strong> and <strong>modern questions</strong>
-        — making the teachings of all world religions accessible to everyone, in every Indian language,
-        on any device.
-      </p>
-      <p class="mission-text">
-        We believe that no matter what religion you follow — or don't follow — the wisdom of humanity's
-        sacred traditions has something valuable to offer you.
-      </p>
-    </div>
-  </div>
-
-  <!-- ── TECHNOLOGY ────────────────────────────────────── -->
-  <div class="section reveal">
-    <div class="section-eyebrow">Under the Hood</div>
-    <h2 class="section-title">Technology</h2>
-    <div class="tech-stack">
-      <div class="tech-item reveal" [style.--delay]="'0ms'">
-        <div class="tech-icon">AI</div>
-        <div class="tech-info">
-          <div class="tech-name">Google Gemini AI</div>
-          <div class="tech-sub">Writes the answers</div>
-        </div>
+    <section>
+      <h2>Who made it</h2>
+      <div>
+        <p><a routerLink="/about">Tenzin Wangchu Khongsai</a>, founder and developer, who studies at IIT Madras and SIMATS Engineering. Made in India, with roots in Arunachal Pradesh.</p>
       </div>
-      <div class="tech-item reveal" [style.--delay]="'80ms'">
-        <div class="tech-icon">FW</div>
-        <div class="tech-info">
-          <div class="tech-name">Ionic + Angular</div>
-          <div class="tech-sub">Standalone components</div>
-        </div>
-      </div>
-      <div class="tech-item reveal" [style.--delay]="'160ms'">
-        <div class="tech-icon">IN</div>
-        <div class="tech-info">
-          <div class="tech-name">Made in India</div>
-          <div class="tech-sub">Arunachal Pradesh origins</div>
-        </div>
-      </div>
-      <div class="tech-item reveal" [style.--delay]="'240ms'">
-        <div class="tech-icon">FR</div>
-        <div class="tech-info">
-          <div class="tech-name">100% Free</div>
-          <div class="tech-sub">No ads, no login required</div>
-        </div>
-      </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ── CREATOR ───────────────────────────────────────── -->
-  <div class="creator-card reveal" (click)="goToFounder()">
-    <img src="assets/logo.jpeg" class="creator-logo" alt="Logo" />
-    <div class="creator-info">
-      <div class="creator-name">Tenzin Wangchu Khongsai</div>
-      <div class="creator-role">Founder &amp; Developer</div>
-      <div class="creator-schools">IIT Madras · SIMATS Engineering</div>
-    </div>
-    <div class="creator-arrow">&#8594;</div>
-  </div>
-
-  <!-- ── FOOTER ────────────────────────────────────────── -->
-  <div class="info-footer reveal">
-    <div class="footer-symbols">
-      <span>&#9770;</span>
-      <span>&#2384;</span>
-      <span>&#10013;</span>
-      <span>&#9784;</span>
-      <span>&#10017;</span>
-      <span>&#9772;</span>
-    </div>
-    <p class="footer-name">Padho Aur Shikho India<span class="dot-faith">.faith</span></p>
-    <small class="footer-copy">Version 1.0.0 · Made with care in India</small>
-  </div>
-
+    <section>
+      <h2>Made with</h2>
+      <div>
+        <p>Google Gemini writes the answers. The app is built with Ionic and Angular.</p>
+        <p>The typefaces are Tiro by Tiro Typeworks, Frank Ruhl Libre by the Frank Ruhl Libre Project and Amiri Quran by the Amiri Project, all under the SIL Open Font License.</p>
+        <p>Version 1.0.0</p>
+      </div>
+    </section>
+  </main>
 </ion-content>

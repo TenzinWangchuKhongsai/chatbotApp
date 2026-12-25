@@ -143,7 +143,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         # No caching for auth/api routes
         if request.url.path.startswith("/auth/") or request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+            # no-transform: compressing an answer would hold it back until it is complete
+            response.headers["Cache-Control"] = "no-store, no-cache, no-transform, must-revalidate"
             response.headers["Pragma"] = "no-cache"
 
         return response

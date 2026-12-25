@@ -14,67 +14,108 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/* Global Clean Light Theme - No dark overlays */
-:root {
-  --ion-background-color: #ffffff;
-  --ion-text-color: #1c1917;
-  --ion-toolbar-background: #ffffff;
-  --ion-toolbar-color: #1c1917;
-  --ion-item-background: #ffffff;
-  --ion-card-background: #ffffff;
-}
-
+/* The colors are in theme/variables.scss */
 html, body {
-  background-color: #ffffff !important;
-  color: #1c1917 !important;
+  background: var(--bg);
+  color: var(--text);
 }
 
-/* Formatted answers. They are inserted with [innerHTML], which styles in home.page.scss can't
-   reach. The colors are defined there, in the :host block. */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+ion-toast {
+  --background: var(--text);
+  --color: var(--bg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Small print, for example that an answer can be wrong */
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* The row of buttons under an answer or a verse */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font-size: 15px;
+  text-align: start;
+  color: var(--text-dim);
+
+  ion-icon { flex: none; font-size: 20px; }
+
+  &:hover { background: var(--surface2); }
+  &[aria-pressed='true'] { color: var(--gold-light); }
+}
+
+/* Text written by the AI. It is inserted with [innerHTML], which the styles of a component can't reach. */
 .ai-text {
+  font-size: 17px;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 
-  strong { color: var(--text); }
+  p, .list-item { margin: 0 0 0.8em; }
+  p:last-child { margin-bottom: 0; }
 
   h3 {
-    font-family: 'Georgia', serif;
-    font-size: 15px;
-    font-weight: 700;
+    margin: 1.4em 0 0.4em;
+    font: 400 20px/1.35 var(--font-book);
     color: var(--gold-light);
-    margin: 18px 0 8px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid rgba(201, 144, 28, 0.2);
 
-    &:first-child { margin-top: 4px; }
+    &:first-child { margin-top: 0; }
   }
-
-  p {
-    margin: 0 0 10px;
-
-    &:last-child { margin: 0; }
-  }
-
-  /* Lines of Arabic in an answer that is written from left to right */
-  &:not([dir='rtl']) p { unicode-bidi: plaintext; }
 
   .list-item {
     padding-inline-start: 18px;
     text-indent: -18px;
   }
 
+  /* Quotes in answers that older versions of the app have saved */
   .quote-box {
-    margin: 8px 0 12px;
-    padding: 10px 14px;
-    background: #FDF9EE;
-    border-inline-start: 3px solid var(--gold);
-    border-start-end-radius: 8px;
-    border-end-end-radius: 8px;
-    font-style: italic;
-    color: var(--text);
-    font-family: 'Georgia', serif;
-    font-size: 13.5px;
-    line-height: 1.6;
+    margin: 0 0 1em;
+    padding-inline-start: 16px;
+    border-inline-start: 2px solid var(--gold);
+    font-family: var(--font-book);
+  }
 
-    p { margin-bottom: 4px; }
+  /* Letters with marks above and below need more room between the lines */
+  &:lang(hi), &:lang(mr), &:lang(ne), &:lang(sa), &:lang(ta), &:lang(te), &:lang(kn), &:lang(ml), &:lang(bn), &:lang(as), &:lang(or) {
+    line-height: 1.8;
+  }
+
+  &:lang(ur), &:lang(ks) { line-height: 2.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
