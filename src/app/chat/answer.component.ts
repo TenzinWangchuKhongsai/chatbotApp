@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, OnDestroy } from '@angular/core';
+import { Component, computed, inject, input, OnDestroy, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 
 import { I18nService, Texts } from '../i18n/i18n.service';
@@ -7,14 +7,17 @@ import { SymbolComponent } from '../symbol.component';
 import { VoiceService } from '../voice.service';
 import { Answer, answerAsText, answerParts, answerToRead, cite, Tradition } from './answer';
 import { FormatAnswerPipe } from './format-answer';
+import { CareBoxComponent } from './care-box.component';
 import { Library } from './library';
+import { ReportComponent } from './report.component';
 import { ShareService } from './share.service';
+import { StatusPictureComponent } from './status-picture.component';
 import { VerseComponent } from './verse.component';
 
 /** An answer with its verses: a comparison of all traditions, or the answer of one. */
 @Component({
   selector: 'app-answer',
-  imports: [FormatAnswerPipe, IonIcon, SymbolComponent, VerseComponent],
+  imports: [CareBoxComponent, FormatAnswerPipe, IonIcon, ReportComponent, StatusPictureComponent, SymbolComponent, VerseComponent],
   templateUrl: './answer.component.html',
   styleUrl: './answer.component.scss',
 })
@@ -22,6 +25,7 @@ export class AnswerComponent implements OnDestroy {
   readonly answer = input.required<Answer>();
   readonly choosing = input(false);  // Gemini is still looking for verses
   readonly writing = input(false);   // The text is not complete yet
+  readonly topic = input('');        // The topic page it stands on
 
   protected readonly t = inject(I18nService).t;
   protected readonly library = inject(Library);
@@ -30,6 +34,20 @@ export class AnswerComponent implements OnDestroy {
 
   protected readonly parts = computed(() => answerParts(this.answer(), this.writing()));
   protected readonly direction = computed(() => direction(this.answer().language));
+
+  /** Attacks on a faith should not become pictures, and calls for help should not go around. */
+  protected readonly canShare = computed(() => !this.answer().hostile && !this.parts().care);
+
+  protected readonly form = signal<'' | 'report' | 'status' | 'thoughts'>('');
+  protected readonly thoughts = computed(() => this.library.thoughts(this.answer()));
+
+  protected toggle(form: 'report' | 'status' | 'thoughts') {
+    this.form.update(open => open === form ? '' : form);
+  }
+
+  protected keepThoughts(text: string) {
+    if (text.trim() !== this.thoughts() && !this.library.writeThoughts(this.answer(), text.trim())) this.share.toast(this.t().saveFailed);
+  }
 
   ngOnDestroy() {
     if (this.isRead()) this.voice.stopReading();

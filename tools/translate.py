@@ -1,5 +1,6 @@
 """
-Translates the page with Gemini: the texts of src/app/i18n/en.json, and the daily verses.
+Translates the page with Gemini: the texts of src/app/i18n/en.json, the daily verses and the answers of the
+topic pages (tools/topics). Verses that a person has translated are taken from that translation.
 
 Run:  python tools/translate.py [hi ta ...]
 
@@ -24,11 +25,14 @@ from scriptures import find  # noqa: E402
 
 TEXTS = ROOT / "src" / "app" / "i18n"
 DAILY = ROOT / "src" / "app" / "daily"
+TOPICS = ROOT / "tools" / "topics"
+TOPIC_FILES = ROOT / "src" / "app" / "topics"
 
 # Too slow for answering questions, but much better than the fast models in the smaller languages.
 # Google allows 20 free requests a day for each. The second one takes over when the first is used up or busy.
 MODELS = ["gemini-4-helium", "gemini-4-hydrogen"]
 AT_ONCE = 4
+AT_MOST = 100  # texts in one request
 
 CODES = {
     "hi": "Hindi", "bn": "Bengali", "te": "Telugu", "mr": "Marathi", "ta": "Tamil", "gu": "Gujarati",
@@ -46,7 +50,11 @@ VERSES = {
                 "Ecclesiastes 3:1", "Proverbs 15:1"],
     "sikhism": ["1", "17", "20", "21", "52", "62", "90", "91"],  # lines of tools/granth_verses.txt
     "zoroastrianism": ["30:2", "34:15", "43:3", "44:3", "44:4", "44:5", "48:7", "51:21"],
+    "jainism": ["17", "18", "27", "35", "49", "52", "53", "60"],  # lines of tools/jain_verses.txt
+    "science": ["1", "5", "6", "21", "41", "55", "67", "70"],  # lines of tools/science_quotes.txt
 }
+# Where no person has translated them, the page shows these in English
+ONLY_ENGLISH = ("jainism", "science")
 
 PAGE_PROMPT = """You translate the texts of an app into {language} ({native}). In the app, people in India ask \
 questions about life, and eight faiths and science answer with verses from their scriptures.
@@ -54,7 +62,7 @@ questions about life, and eight faiths and science answer with verses from their
 Write {language} the way people really speak and read it today: easy words, short, warm, with the polite form \
 of "you". Use the usual {language} names of the religions and scriptures. Buttons and headings stay as short as \
 in English. Keep {{name}}, {{ref}} and {{verse}} exactly as they are: other words are put in their place \
-unchanged, so build the sentence so that no ending has to be attached to them. Keep the numbers 14416 and 112 \
+unchanged, so build the sentence so that no ending has to be attached to them. Keep the phone numbers \
 in these digits, and write AI the way it is usually written in {language}.
 
 What some of the keys mean:
@@ -67,6 +75,25 @@ dark, light: buttons for dark or light colors of the page
 unsaved: the answer was removed from the saved ones
 questions: examples a person can tap to ask
 care...: for a person who may be thinking of suicide. Calm, kind and plain, with the usual word for suicide.
+careViolence...: for a person who is being hurt by someone close to them. Calm, kind and plain.
+root: the heading above the reason why the traditions differ
+versus: a button for comparing two of the nine; around: a button that shows the verses before and after this one
+latin: a button that shows how the original sounds, in Latin letters
+statusPicture: a button that makes a picture for the WhatsApp status. Use the word WhatsApp uses in {language}.
+statusMore: stands before the address of the website
+savedAnswers: the place where a person keeps answers, verses and own thoughts
+
+Reply with JSON: the same keys, each with its {language} text."""
+
+TOPICS_PROMPT = """You translate short answers to questions of life into {language} ({native}). Eight faiths and \
+science answer side by side. People in India read them who may be sad, angry or in debt.
+
+Write {language} the way people really speak and read it today: easy words, short sentences, warm, with the \
+polite form of "you". Use the names and words that the followers of each religion use in {language} for God, \
+for their holy people and their teachings. Say exactly what the English says: add nothing, leave nothing out, \
+and soften nothing. Never turn a description into a quote from scripture. Keep the phone numbers in these digits.
+
+"headline" is what this tradition says, in one short sentence. "root" is the reason why they differ.
 
 Reply with JSON: the same keys, each with its {language} text."""
 
@@ -128,41 +155,100 @@ async def ask(client: httpx.AsyncClient, prompt: str, texts: dict) -> dict:
 async def fill(client, limit, file: Path, prompt: str, code: str, english: dict, sources: dict, pattern=None):
     """Adds the missing translations to a file."""
     done = flatten(json.loads(file.read_text("utf-8"))) if file.exists() else {}
-    done = {key: text for key, text in done.items() if key in english}
+    # An English text stands where an earlier run found no translation
+    done = {key: text for key, text in done.items() if key in english and (text != english[key] or text == "{ref}")}
     missing = [key for key in english if key not in done]
-    if missing:
-        language = CODES[code]
+    language = CODES[code]
+
+    async def part(keys: list[str]) -> dict:
         async with limit:
             try:
                 found = await ask(client, prompt.format(language=language, native=LANGUAGES[language]),
-                                  {key: sources[key] for key in missing})
-            except Exception as error:  # the other languages can still work
+                                  {key: sources[key] for key in keys})
+            except Exception as error:  # the other parts can still work
                 print(f"{file.parent.name}/{file.name}: {type(error).__name__} {error}")
-                return
-        done |= {key: found[key].strip() for key in missing if fits(english[key], found.get(key))}
+                return {}
+        return {key: found[key].strip() for key in keys if fits(english[key], found.get(key))}
+
+    for found in await asyncio.gather(*[part(missing[i:i + AT_MOST]) for i in range(0, len(missing), AT_MOST)]):
+        done |= found
 
     still = [key for key in english if key not in done]
-    print(f"{file.parent.name}/{file.name}: {len(done)} texts" + (f", still missing: {still}" if still else ""))
+    print(f"{file.parent.name}/{file.name}: {len(done)} texts" + (f", {len(still)} still missing, run it again: {still[:3]}" if still else ""))
     if pattern and still:
         done |= {key: english[key] for key in still}  # the page needs every text
     result = rebuild(pattern, done) if pattern else {key: done[key] for key in english if key in done}
     file.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
 
 
+def human(passage: dict | None):
+    """The translation by a person, with the name of that person. Nothing if there is none."""
+    fields = {key: passage[key] for key in ("translation", "translator", "footnotes") if passage.get(key)}
+    return fields if "translator" in fields else None
+
+
+def write(file: Path, content):
+    file.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
+
+
+async def daily(client, limit, code: str, verses: dict[str, dict]):
+    """The daily verses in one language: as people translated them, and the rest by Gemini."""
+    file = DAILY / f"{code}.json"
+    done = json.loads(file.read_text("utf-8")) if file.exists() else {}
+    people = {key: found for key, p in verses.items() if (found := human(find(p["id"], p["key"], CODES[code])))}
+    rest = {key: p for key, p in verses.items() if key not in people and p["id"] not in ONLY_ENGLISH}
+    write(file, {key: done[key] for key in rest if isinstance(done.get(key), str)})
+    await fill(client, limit, file, VERSES_PROMPT, code, {key: p["english"] for key, p in rest.items()},
+               {key: {"original": p["original"], "english": p["english"]} for key, p in rest.items()})
+    done = json.loads(file.read_text("utf-8")) | people
+    write(file, {key: done[key] for key in verses if key in done})
+
+
+async def topics(client, limit, code: str, english: dict):
+    """The answers of the topic pages. Who speaks the language can correct them in tools/topics, and run this again."""
+    words = json.loads(json.dumps(english))
+    for topic in words.values():
+        for answer in topic["answers"]:
+            for row in answer["traditions"].values():
+                del row["verse"]
+    file, texts = TOPICS / f"{code}.json", flatten(words)
+    await fill(client, limit, file, TOPICS_PROMPT, code, texts, texts, words)
+    write_topics(code, english, json.loads(file.read_text("utf-8")))
+
+
+def write_topics(code: str, english: dict, translated: dict):
+    """Puts texts and verses together, in the form in which the page keeps answers (src/app/chat/answer.ts)."""
+    result = {}
+    for name, topic in english.items():
+        answers = []
+        for source, answer in zip(topic["answers"], translated[name]["answers"]):
+            lines = [f"@@{part}\n{answer[part]}" for part in ("shared", "differ", "root")]
+            passages = []
+            for tradition, row in answer["traditions"].items():
+                lines.append(f"@@{tradition}\n{row['headline']}\n{row['text']}")
+                passages.append(find(tradition, source["traditions"][tradition]["verse"], CODES.get(code, "English")))
+            answers.append({"question": answer["question"], "perspective": "all", "language": code,
+                            "text": "\n".join(lines), "passages": passages})
+        result[name] = {"answers": answers, "more": translated[name]["more"]}
+    TOPIC_FILES.mkdir(exist_ok=True)
+    (TOPIC_FILES / f"{code}.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8", newline="\n")
+
+
 async def main(codes: list[str]):
     passages = [find(id, ref) for id, refs in VERSES.items() for ref in refs]
-    (DAILY / "verses.json").write_text(json.dumps(passages, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
+    write(DAILY / "verses.json", passages)
     verses = {f"{p['id']} {p['ref']}": p for p in passages}
 
     page = json.loads((TEXTS / "en.json").read_text("utf-8"))
     texts = flatten(page)
+    questions = json.loads((TOPICS / "en.json").read_text("utf-8"))
+    write_topics("en", questions, questions)
     limit = asyncio.Semaphore(AT_ONCE)
     async with httpx.AsyncClient(timeout=280) as client:
         await asyncio.gather(*[job for code in codes for job in (
             fill(client, limit, TEXTS / f"{code}.json", PAGE_PROMPT, code, texts, texts, page),
-            fill(client, limit, DAILY / f"{code}.json", VERSES_PROMPT, code,
-                 {key: p["english"] for key, p in verses.items()},
-                 {key: {"original": p["original"], "english": p["english"]} for key, p in verses.items()}),
+            daily(client, limit, code, verses),
+            topics(client, limit, code, questions),
         )])
 
 

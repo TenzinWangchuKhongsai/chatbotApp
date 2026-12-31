@@ -1,0 +1,16 @@
+{
+  "name": "Padho Aur Shikho India.faith",
+  "short_name": "Padho",
+  "description": "Ask any question of life. Eight faiths and science answer side by side, with the exact words of their scriptures.",
+  "id": "/home",
+  "start_url": "/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0D1530",
+  "icons": [
+    { "src": "assets/icon/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

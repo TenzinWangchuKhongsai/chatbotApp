@@ -19,16 +19,16 @@ const HEIGHT = 1350;
 const MIDDLE = WIDTH / 2;
 
 // The dark look of the app, in theme/variables.scss
-const NIGHT = '#0D1530';
-const GOLD = '#D9A441';
-const GOLD_TEXT = '#E9C06A';
+export const NIGHT = '#0D1530';
+export const GOLD = '#D9A441';
+export const GOLD_TEXT = '#E9C06A';
 const SCRIPTURE = '#F3DDA4';
-const TEXT = '#ECE7DA';
-const DIM = '#A6AABF';
-const INK_LINE = 'rgb(126 146 214 / 0.6)';
+export const TEXT = '#ECE7DA';
+export const DIM = '#A6AABF';
+export const INK_LINE = 'rgb(126 146 214 / 0.6)';
 
-const BOOK = "'Tiro', 'Frank Ruhl Libre', Georgia, serif";
-const PLAIN = "system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
+export const BOOK = "'Tiro', 'Frank Ruhl Libre', Georgia, serif";
+export const PLAIN = "system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
 
 /** Size of the scripture and distance of its lines. Arabic and Hebrew letters look smaller than others. */
 const SIZES: Record<string, [number, number]> = { ar: [74, 2], he: [70, 1.5], sa: [62, 1.55], pa: [60, 1.55] };
@@ -117,6 +117,10 @@ export async function drawVerse(verse: VersePicture): Promise<Blob> {
   ctx.font = `26px ${PLAIN}`;
   ctx.fillText(verse.site, MIDDLE, 1294);
 
+  return toPicture(canvas);
+}
+
+export function toPicture(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((done, failed) =>
     canvas.toBlob(blob => blob ? done(blob) : failed(new Error('The browser made no picture')), 'image/png'));
 }

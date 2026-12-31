@@ -98,10 +98,26 @@ app-symbol {
   &:lang(ur), &:lang(ks) { line-height: 2.1; }
 }
 
-.waiting {
-  height: 54px;
-  width: 80%;
-  background: repeating-linear-gradient(var(--surface3) 0 2px, transparent 2px 26px);
+.latin {
+  margin: 14px auto 0;
+  max-width: 60ch;
+  font: italic 17px/1.6 var(--font-book);
+  color: var(--text-dim);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  animation: appear 0.3s;
+}
+
+.draft {
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-gold);
+}
+
+.warning {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 @keyframes appear {

@@ -28,6 +28,7 @@ from database import users_collection, otps_collection
 from models import SendOTPRequest, VerifyOTPRequest, RegisterRequest, LoginRequest
 from mailer import send_otp_email
 from rate_limiter import (
+    client_ip,
     otp_send_limiter, otp_verify_limiter, login_limiter, register_limiter,
     OTP_SEND_EMAIL_WINDOW, OTP_SEND_EMAIL_MAX, OTP_SEND_IP_WINDOW, OTP_SEND_IP_MAX,
     OTP_VERIFY_WINDOW, OTP_VERIFY_MAX, LOGIN_WINDOW, LOGIN_MAX,
@@ -76,14 +77,6 @@ def _verify_password(password: str, hashed: str) -> bool:
         return _bcrypt_lib.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
     except Exception:
         return False
-
-
-def _get_client_ip(request: Request) -> str:
-    """Extract client IP, respecting X-Forwarded-For if behind a reverse proxy."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
 
 
 def _hash_otp(otp_code: str) -> str:
@@ -146,7 +139,7 @@ def send_otp(req: SendOTPRequest, request: Request):
     - OTP generated with CSPRNG
     """
     email = req.email
-    client_ip = _get_client_ip(request)
+    ip = client_ip(request)
 
     # Rate limit by email
     if not otp_send_limiter.is_allowed(f"email:{email}", OTP_SEND_EMAIL_WINDOW, OTP_SEND_EMAIL_MAX):
@@ -156,7 +149,7 @@ def send_otp(req: SendOTPRequest, request: Request):
         )
 
     # Rate limit by IP
-    if not otp_send_limiter.is_allowed(f"ip:{client_ip}", OTP_SEND_IP_WINDOW, OTP_SEND_IP_MAX):
+    if not otp_send_limiter.is_allowed(f"ip:{ip}", OTP_SEND_IP_WINDOW, OTP_SEND_IP_MAX):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many requests. Please try again later."
@@ -207,7 +200,7 @@ def verify_otp(req: VerifyOTPRequest, request: Request):
     """
     email = req.email
     code = req.code
-    client_ip = _get_client_ip(request)
+    ip = client_ip(request)
 
     # Rate limit verification attempts
     if not otp_verify_limiter.is_allowed(f"email:{email}", OTP_VERIFY_WINDOW, OTP_VERIFY_MAX):
@@ -303,10 +296,10 @@ def register(req: RegisterRequest, request: Request, response: Response):
     """
     email = req.email
     password = req.password
-    client_ip = _get_client_ip(request)
+    ip = client_ip(request)
 
     # Rate limit by IP
-    if not register_limiter.is_allowed(f"ip:{client_ip}", REGISTER_WINDOW, REGISTER_MAX):
+    if not register_limiter.is_allowed(f"ip:{ip}", REGISTER_WINDOW, REGISTER_MAX):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many requests. Please try again later."
@@ -371,7 +364,7 @@ def login(req: LoginRequest, request: Request, response: Response):
     """
     email = req.email
     password = req.password
-    client_ip = _get_client_ip(request)
+    ip = client_ip(request)
 
     # Rate limit by email
     if not login_limiter.is_allowed(f"email:{email}", LOGIN_WINDOW, LOGIN_MAX):
@@ -381,7 +374,7 @@ def login(req: LoginRequest, request: Request, response: Response):
         )
 
     # Rate limit by IP (wider limit)
-    if not login_limiter.is_allowed(f"ip:{client_ip}", LOGIN_WINDOW, LOGIN_MAX * 3):
+    if not login_limiter.is_allowed(f"ip:{ip}", LOGIN_WINDOW, LOGIN_MAX * 3):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many login attempts. Please try again later."

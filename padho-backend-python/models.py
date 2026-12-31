@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from prompts import LANGUAGES, PERSPECTIVE_IDS
+from prompts import LANGUAGES, PERSPECTIVE_IDS, PERSPECTIVES
 
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -113,3 +113,11 @@ class ChatRequest(BaseModel):
     language: Literal[tuple(LANGUAGES)] = "English"
     history: list[ChatTurn] = Field(default=[], max_length=6)
     challenge: bool = False  # True when the user pressed "Challenge" on the last answer
+    versus: list[Literal[tuple(PERSPECTIVES)]] = Field(default=[], max_length=2)  # two traditions to compare
+
+    @field_validator('versus')
+    @classmethod
+    def validate_versus(cls, v):
+        if v and len(set(v)) != 2:
+            raise ValueError("Two different traditions are needed.")
+        return v

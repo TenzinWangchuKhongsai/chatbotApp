@@ -1,0 +1,51 @@
+<!-- A click on the darkened page around the panel closes it -->
+<dialog #sheet (close)="closed.emit()" (click)="$event.target === sheet && sheet.close()" [attr.aria-label]="title()">
+  <header>
+    <h2>{{ title() }}</h2>
+    <button (click)="sheet.close()" [attr.aria-label]="t().close"><ion-icon name="close-outline" aria-hidden="true" /></button>
+  </header>
+
+  @if (found() === undefined) {
+    <p class="waiting" role="status"><span class="visually-hidden">{{ t().around }}</span></p>
+  } @else if (found() === null) {
+    <p role="alert">{{ t().problems.offline }}</p>
+    <button class="again" (click)="load()">{{ t().again }}</button>
+  }
+
+  @if (verses().length) {
+    <section>
+      <h3>{{ t().aroundTitle }}</h3>
+      @for (verse of verses(); track $index) {
+        <div class="verse" [class.here]="verse.here">
+          @if (verse.ref) { <span class="ref">{{ verse.ref }}</span> }
+          @if (verse.original) {
+            <p class="original" [lang]="verse.lang" [dir]="direction(verse.lang ?? '')">{{ verse.original }}</p>
+          }
+          @if (verse.meaning) {
+            <p [lang]="verse.meaningLanguage" [dir]="direction(verse.meaningLanguage)">{{ verse.meaning }}</p>
+          } @else if (verse.latin) {
+            <p class="latin" lang="und-Latn" dir="ltr">{{ verse.latin }}</p>
+          }
+          @if (verse.footnotes) {
+            <details>
+              <summary>{{ t().footnotes }}</summary>
+              <p class="small" [lang]="verse.meaningLanguage" [dir]="direction(verse.meaningLanguage)">{{ verse.footnotes }}</p>
+            </details>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (found()?.note; as note) {
+    <section>
+      <h3>{{ passage().id === 'science' ? t().studyTitle : t().explainedBy.replace('{name}', note.by) }}</h3>
+      @if (language() !== 'en') { <p class="small">{{ t().inEnglish }}</p> }
+      <p class="note-text" lang="en" dir="ltr">{{ note.text }}</p>
+    </section>
+  }
+
+  @if (found()) {
+    <p><a [href]="found()?.note?.url || passage().url" target="_blank" rel="noopener">{{ title() }}</a></p>
+  }
+</dialog>

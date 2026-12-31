@@ -1,7 +1,10 @@
 import { Passage } from '../chat/answer';
 
+/** A translation by the AI is only a text. One by a person comes with the name of that person. */
+type Stored = string | Pick<Passage, 'translation' | 'translator' | 'footnotes'>;
+
 /** The daily verses in the languages of the page, by "hinduism 2:47". tools/translate.py makes these files. */
-const TRANSLATIONS: Record<string, () => Promise<{ default: Record<string, string> }>> = {
+const TRANSLATIONS: Record<string, () => Promise<{ default: Record<string, Stored> }>> = {
   hi: () => import('./hi.json'),
   bn: () => import('./bn.json'),
   te: () => import('./te.json'),
@@ -30,10 +33,13 @@ export function pickVerse(verses: Passage[], perspective: string, day: number): 
   return own[(all ? Math.floor(day / traditions.length) : day) % own.length];
 }
 
-/** Adds the stored translation to the verses that have one. They were checked, unlike those Gemini writes in a hurry. */
+/** Adds the stored translation to the verses that have one, unless the server has sent one by a person. */
 export async function withTranslations(passages: Passage[], language: string): Promise<Passage[]> {
   const stored = await TRANSLATIONS[language]?.().catch(() => null);  // without them, the answer still works
-  return passages.map(p => ({ ...p, translation: stored?.default[`${p.id} ${p.ref}`] }));
+  return passages.map(p => {
+    const found = p.translation ? undefined : stored?.default[`${p.id} ${p.ref}`];
+    return typeof found === 'string' ? { ...p, translation: found } : { ...p, ...found };
+  });
 }
 
 export async function loadDailyVerse(perspective: string, language: string): Promise<Passage | null> {

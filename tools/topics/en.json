@@ -1,0 +1,692 @@
+{
+  "grief": {
+    "answers": [
+      {
+        "question": "Someone I love has died. How do I live with the loss?",
+        "shared": "Nobody here says that you should feel nothing. All of them know that death comes to everyone, and all want the grieving person to be held up by something: by God, by a truth about life, or by other people.",
+        "differ": "For Islam, Christianity, Judaism, Sikhism and Zoroastrianism, the person is in God's hands. Hinduism and Jainism say that the soul goes on to another life. Buddhism also speaks of rebirth, but knows no lasting soul. Science cannot say anything about life after death.",
+        "root": "They have different ideas of what a person is: a creature made by God, an eternal soul that changes bodies, a stream of changing moments, or a living body. What death means follows from that.",
+        "traditions": {
+          "islam": {
+            "verse": "2:155-156",
+            "headline": "We belong to God and return to God.",
+            "text": "Muslims say these words when they hear of a death. The verse calls loss a trial, and gives good news to those who bear it patiently. The person was given to you for a time, and has gone back to the One who gave."
+          },
+          "hinduism": {
+            "verse": "2:22",
+            "headline": "The body wears out, the soul does not.",
+            "text": "Krishna says this to Arjuna, who is shaken by the thought of death. The soul lays down an old body as we lay down old clothes. What you loved in that person has not come to an end."
+          },
+          "christianity": {
+            "verse": "Matthew 5:4",
+            "headline": "God is close to those who mourn.",
+            "text": "Jesus calls people who grieve blessed. He does not praise the pain itself: he promises that comfort will come. Christians also hope for the resurrection, and to meet again."
+          },
+          "buddhism": {
+            "verse": "128",
+            "headline": "No place in the world is free of death.",
+            "text": "The verse does not want to frighten. Seeing that death comes to every family takes away the thought that something unfair was done to you alone. From there, grief can slowly turn into kindness for others who suffer."
+          },
+          "judaism": {
+            "verse": "Psalms 34:19",
+            "headline": "God is near to a broken heart.",
+            "text": "The psalm does not ask you to be strong first. In Jewish custom, family and friends sit with the mourners for seven days, so that nobody has to grieve alone."
+          },
+          "sikhism": {
+            "verse": "109",
+            "headline": "Nothing in this world stays for ever.",
+            "text": "Guru Tegh Bahadur says that what must happen is no reason for worry. Everyone who comes will also go. Remembering God together with others gives the heart something that does not pass."
+          },
+          "zoroastrianism": {
+            "verse": "45:7",
+            "headline": "The soul of a good person lives in joy.",
+            "text": "Zarathushtra teaches that what we do in life counts beyond death. The souls of those who lived rightly are joyful for ever. The good that the person did is not lost."
+          },
+          "jainism": {
+            "verse": "27",
+            "headline": "Life is short, like dew on grass.",
+            "text": "Mahavira compares life to a drop of dew on the tip of a blade. That is a call to be awake and to use each day well. The soul itself travels on, shaped by its deeds."
+          },
+          "science": {
+            "verse": "14",
+            "headline": "Support from others makes grief lighter.",
+            "text": "This review looked at people who lost someone suddenly or through violence. Those with more support from others had milder depression and trauma symptoms. So let people come, and tell them what helps you. If the pain does not let you live, a doctor or Tele-MANAS (14416) can help."
+          }
+        }
+      },
+      {
+        "question": "Is it wrong to cry and be sad for a long time?",
+        "shared": "Tears are not a sin and not a weakness. In these texts even prophets, kings and holy people grieve. But sadness should not have the last word: all of them show a way back to life.",
+        "differ": "Judaism and Christianity give weeping its own time and place. Islam allows tears and asks the grieving to bring their pain to God. The Gita, Buddhism and Jainism look more at attachment, which makes the pain last.",
+        "root": "Some see love for a person as something holy, so that grief is its natural price. Others see clinging as the cause of all suffering, so that freedom begins with letting go.",
+        "traditions": {
+          "islam": {
+            "verse": "12:86",
+            "headline": "Bring your sorrow to God.",
+            "text": "The prophet Jacob wept for his son Joseph until his eyes turned white, and the Quran does not blame him. He takes his pain to God and keeps his hope. You may weep and trust at the same time."
+          },
+          "hinduism": {
+            "verse": "2:14",
+            "headline": "Pain comes and goes, like winter and summer.",
+            "text": "Krishna does not say that the pain is not real. He says that it will not stay the same for ever. Bear it for now: that is brave enough."
+          },
+          "christianity": {
+            "verse": "John 11:35-36",
+            "headline": "Jesus wept too.",
+            "text": "He stood at the grave of his friend Lazarus and cried, and the people saw in it how much he loved him. Tears are a form of love, not a lack of faith."
+          },
+          "buddhism": {
+            "verse": "212",
+            "headline": "Sorrow comes from holding on.",
+            "text": "The Buddha looks for the cause of the pain and finds it in clinging to what we hold dear. This does not forbid love. It asks us to love while knowing that nothing can be kept."
+          },
+          "judaism": {
+            "verse": "Ecclesiastes 3:4",
+            "headline": "There is a time to weep.",
+            "text": "The book gives sadness its own season, and laughter another. Neither is forced to hurry. Jewish mourning has steps, of seven days, thirty days and a year, that lead slowly back to life."
+          },
+          "sikhism": {
+            "verse": "102",
+            "headline": "The same fire burns in every house.",
+            "text": "Sheikh Farid thought that the sorrow was his alone. Then he saw it in every house. You are not strange because you are sad, and others will understand you."
+          },
+          "zoroastrianism": {
+            "verse": "46:2",
+            "headline": "Ask God for help, as you would ask a friend.",
+            "text": "Zarathushtra himself cries out when he is weak and has few people around him. He asks for the support that a friend gives to a friend. To complain and to ask is part of faith here."
+          },
+          "jainism": {
+            "verse": "30",
+            "headline": "Let attachment fall off, like water from a lotus.",
+            "text": "A lotus grows in water, but drops do not stay on it. Jainism sees attachment as what binds the soul. Letting go is a long practice, not an order to feel nothing today."
+          },
+          "science": {
+            "verse": "44",
+            "headline": "Finding meaning helps people live with suffering.",
+            "text": "The authors report that people who can make sense of what happened to them find more meaning in life, and that this is linked to feeling better. There is no fixed time for grief. If it stays just as heavy for many months, please talk to a doctor."
+          }
+        }
+      }
+    ],
+    "more": [
+      "What happens after death?",
+      "How do I comfort a friend who has lost someone?",
+      "How do I explain death to a child?"
+    ]
+  },
+  "anger": {
+    "answers": [
+      {
+        "question": "How do I control my anger?",
+        "shared": "All nine say that anger harms the angry person first. And all agree that a person can learn to master it: real strength is to rule yourself, not others.",
+        "differ": "For most religions, anger is mainly a moral or spiritual danger. The Bible allows anger that does not lead to wrong. Science does not call anger bad: it looks at how people deal with it, and what that does to their health.",
+        "root": "The religions ask what anger does to the soul and to your bond with God. Science can only measure what it does to body, mind and behaviour.",
+        "traditions": {
+          "islam": {
+            "verse": "3:134",
+            "headline": "God loves those who hold back their anger.",
+            "text": "The verse puts three things side by side: giving, holding back anger, and forgiving. It speaks of people who do feel anger, but do not let it out on others."
+          },
+          "hinduism": {
+            "verse": "2:63",
+            "headline": "Anger clouds the mind.",
+            "text": "The Gita describes a fall in steps: anger, confusion, forgetting, and then the loss of good sense. The best moment to stop is the first step. Wait before you speak or act."
+          },
+          "christianity": {
+            "verse": "James 1:19-20",
+            "headline": "Listen quickly, speak slowly.",
+            "text": "James gives an order that anyone can try: first hear, then speak, and be slow to become angry. Human anger, he says, does not bring about what God wants."
+          },
+          "buddhism": {
+            "verse": "222",
+            "headline": "Hold your anger like a driver holds a chariot.",
+            "text": "Anger is like a cart that starts to run away. A good driver does not jump off and does not let go, but slows it down. You can notice the anger and still not follow it."
+          },
+          "judaism": {
+            "verse": "Proverbs 16:32",
+            "headline": "Ruling yourself is greater than taking a city.",
+            "text": "The proverb turns the idea of a hero around. Someone who is slow to anger has won a harder fight than a soldier who takes a city."
+          },
+          "sikhism": {
+            "verse": "78",
+            "headline": "Anger eats up the body.",
+            "text": "Guru Nanak compares lust and anger with borax, which melts gold. Something precious in you is wasted. Remembering God and living humbly cools that fire."
+          },
+          "zoroastrianism": {
+            "verse": "48:7",
+            "headline": "Make a stand against cruelty.",
+            "text": "Zarathushtra asks people to put violence down. This holds for the violence in our own house as well. Whoever wants to walk with Good Thought cannot live by rage."
+          },
+          "jainism": {
+            "verse": "25",
+            "headline": "Anger pulls you down.",
+            "text": "Anger, pride, delusion and greed are the four passions that bind the soul in Jain teaching. Each time you let one of them go, the soul becomes lighter."
+          },
+          "science": {
+            "verse": "12",
+            "headline": "Letting anger out often does not bring relief.",
+            "text": "In this study of male students in Ethiopia, those who often showed their anger openly were more likely to have signs of depression. It shows a link, not a cause. But it speaks against the idea that anger simply has to come out."
+          }
+        }
+      },
+      {
+        "question": "Someone insulted me. Should I answer back?",
+        "shared": "None of them tells you to pay back an insult with an insult. They agree that harsh words call up more harsh words, and that a calm answer can end a quarrel.",
+        "differ": "Islam and Sikhism go furthest and ask you to do good to the person. Christianity asks you to keep peace as far as it depends on you. The Gita and Jainism aim at a mind that insults cannot shake. Science also shows why it feels good to hit back.",
+        "root": "Some look at the other person, who may still become a friend. Others look at your own mind, which should be free whatever others say.",
+        "traditions": {
+          "islam": {
+            "verse": "41:34",
+            "headline": "Answer evil with something better.",
+            "text": "The verse promises something surprising: an enemy can become like a close friend. It does not say that the insult was right. It gives you the power to change what comes next."
+          },
+          "hinduism": {
+            "verse": "12:18-19",
+            "headline": "Praise and blame should not move you.",
+            "text": "Krishna calls dear the person who stays the same in honour and dishonour. If your worth does not depend on what others say, an insult loses its force."
+          },
+          "christianity": {
+            "verse": "Romans 12:17-18",
+            "headline": "Do not repay evil with evil.",
+            "text": "Paul is realistic: be at peace, if it is possible, as far as it depends on you. You are not responsible for what the other person does, only for your part."
+          },
+          "buddhism": {
+            "verse": "133",
+            "headline": "Harsh words come back.",
+            "text": "If you speak harshly, others will answer in the same way. The verse sees a circle of pain, and you can be the one who steps out of it."
+          },
+          "judaism": {
+            "verse": "Proverbs 15:1",
+            "headline": "A gentle answer turns anger away.",
+            "text": "The proverb is practical. A soft answer takes the heat out of a quarrel, and a hurtful word adds fuel. You can be clear and gentle at once."
+          },
+          "sikhism": {
+            "verse": "101",
+            "headline": "Do good even to those who hurt you.",
+            "text": "Farid says that keeping anger in the mind harms the one who keeps it. Doing good to someone who was unkind frees you first."
+          },
+          "zoroastrianism": {
+            "verse": "47:2",
+            "headline": "Let good thoughts guide your tongue.",
+            "text": "In the Gathas, the best work is done with words that come from Good Thought, and with good deeds of the hands. An answer can be firm without being cruel."
+          },
+          "jainism": {
+            "verse": "3",
+            "headline": "Bear pleasant and unpleasant things calmly.",
+            "text": "The verse gives a short rule: do not lie, do not give in to anger, and take what is unpleasant with a steady mind. Silence can be a strong answer."
+          },
+          "science": {
+            "verse": "11",
+            "headline": "Hitting back feels good, for a moment.",
+            "text": "In this study, most people paid back unfair treatment, and a part of the brain that is linked to reward became active. That explains the urge. It does not show that revenge makes life better."
+          }
+        }
+      }
+    ],
+    "more": [
+      "Is it ever right to be angry?",
+      "How do I say sorry after I shouted at someone?",
+      "How can I stay calm with my children?"
+    ]
+  },
+  "money": {
+    "answers": [
+      {
+        "question": "I am deep in debt and ashamed. What can I do?",
+        "shared": "Being in debt does not make you a bad person. All of them put your worth somewhere else than in money, and several say plainly that others have a duty to help. You do not have to carry this alone.",
+        "differ": "Islam and Judaism speak directly to the lender, who should give time and help. Christianity and Sikhism speak to the worry itself. Hinduism, Buddhism and Jainism look at your own strength and contentment. Science shows that debt can make people ill.",
+        "root": "Some texts are laws for a community, so they tell others what they owe you. Others are teachings for one person, so they speak about your own mind.",
+        "traditions": {
+          "islam": {
+            "verse": "2:280",
+            "headline": "Someone in difficulty should be given time.",
+            "text": "The Quran asks the lender to wait until things are easier, and says that forgiving the debt would be even better. To ask for more time is therefore nothing to be ashamed of."
+          },
+          "hinduism": {
+            "verse": "6:5",
+            "headline": "Lift yourself up, do not look down on yourself.",
+            "text": "Krishna says that you can be your own best friend or your own enemy. Shame makes you an enemy to yourself. One honest step, such as writing down all debts, is a step as a friend."
+          },
+          "christianity": {
+            "verse": "Matthew 6:26",
+            "headline": "You are worth more than you think.",
+            "text": "Jesus points to the birds, who are fed without having barns. He does not say that work is useless. He says that your worth does not depend on what you own."
+          },
+          "buddhism": {
+            "verse": "204",
+            "headline": "Being content is the greatest wealth.",
+            "text": "The verse counts health, contentment and people you can trust as real riches. When money is short, these still count. A trusted person is also the best one to tell about your debts."
+          },
+          "judaism": {
+            "verse": "Deuteronomy 15:7-8",
+            "headline": "Open your hand to those in need.",
+            "text": "The Torah speaks to those who have enough: do not close your heart, and lend what is needed. Helping someone who is in trouble is a duty, not a favour."
+          },
+          "sikhism": {
+            "verse": "82",
+            "headline": "Do not worry: God cares for all.",
+            "text": "Guru Angad Dev points to the creatures in the water, who are fed without shops or fields. Sikhs live this in the langar, the free kitchen of the gurdwara, where everyone may eat."
+          },
+          "zoroastrianism": {
+            "verse": "34:5",
+            "headline": "God is asked to protect the poor.",
+            "text": "Zarathushtra asks whether God has the power to protect the poor person, and takes that side himself. Those who follow him turned away from robbers. Poverty is no disgrace here, but robbing people is."
+          },
+          "jainism": {
+            "verse": "35",
+            "headline": "You can still shape what comes.",
+            "text": "The verse says that the self makes its own happiness and misery by acting well or badly. That is not meant as blame. It means that from today on your choices count."
+          },
+          "science": {
+            "verse": "23",
+            "headline": "Debt weighs on the mind.",
+            "text": "This review found that debt is linked with depression, anxiety, stress and even thoughts of suicide. So what you feel is a known burden and not a weakness of yours. Speak with your bank or a free advice centre, and if it becomes too much, call Tele-MANAS: 14416."
+          }
+        }
+      },
+      {
+        "question": "Why is what I have never enough?",
+        "shared": "All nine say that wanting grows with having. More money does not close the hole by itself. Contentment is something you practise, not something you buy.",
+        "differ": "For Islam, Judaism and Christianity, greed puts wealth in the place of God. For Buddhism and Jainism, desire itself is the root of suffering. Science sees no sin in it. It points to comparing: we feel poor when we look at people who have more.",
+        "root": "They disagree about whether the wish for good things is itself the problem, or only the wish that has lost its measure.",
+        "traditions": {
+          "islam": {
+            "verse": "102:1-2",
+            "headline": "The race for more takes up your whole life.",
+            "text": "The verse describes people who compete until they reach the grave. The question behind it is simple: what will all this be worth on that day?"
+          },
+          "hinduism": {
+            "verse": "16:21",
+            "headline": "Greed is a gate to ruin.",
+            "text": "Krishna names three gates that destroy a person: lust, anger and greed. A gate is something you can walk past. Noticing the greed is already the first step away."
+          },
+          "christianity": {
+            "verse": "Luke 12:15",
+            "headline": "Life is more than what you own.",
+            "text": "Two brothers were fighting over what they had inherited. Jesus does not divide the money. He warns them that a life cannot be measured by things."
+          },
+          "buddhism": {
+            "verse": "186",
+            "headline": "Even a rain of money would not be enough.",
+            "text": "The Buddha says that pleasure gives a short taste and a long thirst. When you see that clearly, you begin to look for a different kind of happiness."
+          },
+          "judaism": {
+            "verse": "Ecclesiastes 5:9",
+            "headline": "Who loves money never has enough of it.",
+            "text": "The speaker of this book had tried everything, wealth too. He found that loving money feeds only itself. He advises to enjoy your food, your work and the people around you."
+          },
+          "sikhism": {
+            "verse": "38",
+            "headline": "Without contentment nobody is ever full.",
+            "text": "Guru Arjan Dev compares endless wanting with a dream: in the morning, nothing is left of it. Contentment grows from thankfulness, and from sharing with others."
+          },
+          "zoroastrianism": {
+            "verse": "47:1",
+            "headline": "Good thoughts, words and deeds bring well-being.",
+            "text": "In the Gathas, well-being comes as a gift for the best thought, word and deed. Wealth is not condemned. But it is not what makes a life good."
+          },
+          "jainism": {
+            "verse": "17",
+            "headline": "The more you get, the more you want.",
+            "text": "The verse says it in one line: your wishes grow with your means. Jains therefore set themselves limits for what they own. A limit you choose yourself can feel like freedom."
+          },
+          "science": {
+            "verse": "20",
+            "headline": "We compare ourselves with others.",
+            "text": "Five studies found that people who feel they have less than they deserve, compared with others, tend to be more materialistic. So it is often the comparing that hurts. Looking less at other people's lives, also on the phone, may help."
+          }
+        }
+      }
+    ],
+    "more": [
+      "Is it wrong to want to be rich?",
+      "How much should I give to others?",
+      "Is it right to lend money to family?"
+    ]
+  },
+  "doubt": {
+    "answers": [
+      {
+        "question": "Is it a sin to doubt?",
+        "shared": "Honest questions have a place in all nine. Several of the greatest figures ask God hard questions in the texts themselves. A question that looks for truth is treated differently from a doubt that only wants to stay where it is.",
+        "differ": "The Gita warns that someone who always doubts finds no peace. Judaism lets Abraham argue with God. Buddhism and Jainism ask you to practise and study for yourself. Science is built on doubt.",
+        "root": "Where truth comes through a revelation, doubt touches your trust in God. Where truth is found by looking, doubt is a tool.",
+        "traditions": {
+          "islam": {
+            "verse": "2:260",
+            "headline": "Even Abraham asked, so that his heart could rest.",
+            "text": "Abraham believed, and still wanted to see. God does not punish him for asking, but gives him an answer. Asking in order to understand is different from refusing to believe."
+          },
+          "hinduism": {
+            "verse": "4:40",
+            "headline": "Endless doubt gives no peace.",
+            "text": "This is a serious warning: a person who doubts everything is happy nowhere. But the whole Gita is made of Arjuna's questions, and at the end Krishna tells him to think it over and to decide freely."
+          },
+          "christianity": {
+            "verse": "Mark 9:24",
+            "headline": "Faith and doubt can live together.",
+            "text": "A father asks Jesus to heal his child and cries out both things in one breath. Jesus helps him. You do not need to be free of doubt before you may come."
+          },
+          "buddhism": {
+            "verse": "276",
+            "headline": "The Buddha shows the way, you walk it.",
+            "text": "Nobody can believe for you, and nobody can practise for you. Teachings are like directions. You find out whether they are right by going."
+          },
+          "judaism": {
+            "verse": "Genesis 18:25",
+            "headline": "Abraham argues with God.",
+            "text": "He asks whether the judge of all the earth will not act justly. God listens and answers. In Jewish learning, asking and arguing is a way of taking God seriously."
+          },
+          "sikhism": {
+            "verse": "92",
+            "headline": "False is the one who does not think about it.",
+            "text": "Kabir does not blame the scriptures of others, or people who ask questions. He blames those who do not reflect. To think about what you read is part of faith."
+          },
+          "zoroastrianism": {
+            "verse": "30:2",
+            "headline": "Listen, look clearly and decide for yourself.",
+            "text": "Zarathushtra asks everyone to hear the best with their own ears, to look with a clear mind, and then to choose. Each person decides, and nobody else can do it for them."
+          },
+          "jainism": {
+            "verse": "44",
+            "headline": "Study with care and think about the meaning.",
+            "text": "The verse describes the way to freedom: learn from good teachers, study, and think hard about the texts. Jain thinkers also say that every view shows only one side of the truth."
+          },
+          "science": {
+            "verse": "41",
+            "headline": "Knowing your limits is a strength.",
+            "text": "Researchers describe intellectual humility as an open mind, modesty, and being ready to be corrected. Science itself grows by questioning its own results. It cannot prove or disprove God."
+          }
+        }
+      },
+      {
+        "question": "I pray, but God seems silent. Why?",
+        "shared": "People in the holiest texts knew this silence too. None of these answers says that your prayer was worthless. They suggest to keep going, and to look for the answer in a place you did not expect.",
+        "differ": "In Islam, Christianity, Judaism, Sikhism and Zoroastrianism, someone hears you, even when it is quiet. In Buddhism and Jainism, there is no creator who answers prayers: help comes from your own practice. Science can only look at what prayer does to the person who prays.",
+        "root": "The deepest difference is who is on the other side: a personal God, the divine within you, or nobody at all.",
+        "traditions": {
+          "islam": {
+            "verse": "2:186",
+            "headline": "God is near, and hears.",
+            "text": "The verse says that God is close and answers those who call. Many Muslims understand that the answer can come later, or in another form than the one you asked for."
+          },
+          "hinduism": {
+            "verse": "7:21",
+            "headline": "Your faith itself is held by God.",
+            "text": "Krishna says that he makes the faith of each person firm, whatever form they pray to. The silence does not mean that you prayed in a wrong way. Your trust is already part of the answer."
+          },
+          "christianity": {
+            "verse": "Matthew 7:7",
+            "headline": "Keep asking, keep knocking.",
+            "text": "Jesus speaks of asking, seeking and knocking. The words sound like something you do again and again. Jesus himself cried out on the cross and asked why God had left him."
+          },
+          "buddhism": {
+            "verse": "160",
+            "headline": "Be your own refuge.",
+            "text": "This tradition does not wait for a god to answer. It says that a calm and well-trained mind is the best help you can find. Sitting quietly can be your practice, also without any reply."
+          },
+          "judaism": {
+            "verse": "Psalms 13:2",
+            "headline": "\"How long will You forget me?\"",
+            "text": "The singer of the psalm complains to God openly, and the words became a holy text. By the end of the psalm he trusts again. You may pray your anger and your doubt as well."
+          },
+          "sikhism": {
+            "verse": "67",
+            "headline": "Do not look far away: God lives in you.",
+            "text": "Guru Tegh Bahadur asks why you search in the forest. The One who lives in everything is also with you. Perhaps the answer is quiet because it is so near."
+          },
+          "zoroastrianism": {
+            "verse": "44:1",
+            "headline": "\"Teach me how to pray.\"",
+            "text": "Zarathushtra himself does not know everything, and asks God how a prayer should be. He speaks as to a friend. Not knowing how to pray can itself be a prayer."
+          },
+          "jainism": {
+            "verse": "56",
+            "headline": "You are your own friend.",
+            "text": "Jainism has no creator who answers prayers. The liberated souls are examples to follow. The help you look for outside is in your own soul, which can become free."
+          },
+          "science": {
+            "verse": "40",
+            "headline": "A kind picture of God goes with a better life.",
+            "text": "In this study, people who found comfort in their faith were more satisfied with life. Those with fear, guilt or anger towards God were less so. This does not say whether God answers. It does say that the way you see God matters."
+          }
+        }
+      }
+    ],
+    "more": [
+      "Can I be a good person without religion?",
+      "Why are there so many religions?",
+      "Why do bad things happen to good people?"
+    ]
+  },
+  "marriage": {
+    "answers": [
+      {
+        "question": "We fight all the time. How do we find peace again?",
+        "shared": "All of them put respect before being right. Peace begins when one of the two stops first, speaks gently and listens. None of this means that you must bear violence: if you are being hurt or threatened, call 112, or 181 for women.",
+        "differ": "The Quran advises to ask someone from both families for help. The Bible tells you to settle a quarrel early and not to carry it into the next day. Sikhism speaks of one light in two bodies. Jainism and the Gita look mainly at the words you use.",
+        "root": "For some, marriage is a holy bond before God. For others, it is one of many relations in which you practise patience and truth.",
+        "traditions": {
+          "islam": {
+            "verse": "4:35",
+            "headline": "Let someone from both families help.",
+            "text": "If a couple is close to breaking apart, the Quran asks for one person from each side to help them. Asking for help is a wise step and not a failure. If both want peace, God will help them find it."
+          },
+          "hinduism": {
+            "verse": "17:15",
+            "headline": "Speak words that are true and do not hurt.",
+            "text": "The Gita counts good speech as a form of worship. Before you speak, ask three things: is it true, is it kind, does it help?"
+          },
+          "christianity": {
+            "verse": "Ephesians 4:26",
+            "headline": "Do not let the day end in anger.",
+            "text": "The verse knows that anger will come. But it should not stay overnight. A short word before sleeping, even only \"let us talk tomorrow\", keeps the door open."
+          },
+          "buddhism": {
+            "verse": "6",
+            "headline": "Those who understand hold themselves back.",
+            "text": "Conflicts come to rest when people see what fighting costs. One of the two can begin. This does not make that person the loser of the fight."
+          },
+          "judaism": {
+            "verse": "Proverbs 17:14",
+            "headline": "Stop before the quarrel breaks out.",
+            "text": "The proverb compares a quarrel with water that breaks through a dam. At the start, a small stone can stop it. Later, nobody can."
+          },
+          "sikhism": {
+            "verse": "71",
+            "headline": "One light in two bodies.",
+            "text": "Guru Amar Das says that sitting next to each other does not make a marriage. It is a marriage when two people share one light. Ask what you want for each other, and not only from each other."
+          },
+          "zoroastrianism": {
+            "verse": "53:5",
+            "headline": "Compete in doing good to each other.",
+            "text": "Zarathushtra speaks at a wedding. Bride and groom should try to outdo each other in what is right. This is the one contest in a marriage that both can win."
+          },
+          "jainism": {
+            "verse": "64",
+            "headline": "Hurtful words are a kind of lie.",
+            "text": "This teaching says that words spoken in passion to hurt someone count as falsehood. What we shout in anger is seldom the whole truth. Wait until you can say what you really mean."
+          },
+          "science": {
+            "verse": "27",
+            "headline": "The quality of the relationship counts.",
+            "text": "In this study, simply having a partner did not go together with better mental health. A good relationship did. So it is worth working on it, and a counsellor for couples can help. Nobody has to stay where they are hurt."
+          }
+        }
+      },
+      {
+        "question": "My family does not accept the person I love. What should I do?",
+        "shared": "All of them honour parents and family. And all have texts that measure a person by how they live, and not by birth, caste or wealth. That can be a common ground for the talk with your family.",
+        "differ": "They differ about marriage between religions. In Islam, Judaism, Sikhism and parts of Christianity and Zoroastrianism, there are rules or strong customs about it, and people within each faith see them differently. Christianity stresses that a married couple begins a home of its own. Science only says that there is no biological ground for looking down on other groups.",
+        "root": "Some see marriage as a bond between two families and a way to hand on the faith. Others see it first as the choice of two people. The law in India lets adults choose, also across religions, under the Special Marriage Act.",
+        "traditions": {
+          "islam": {
+            "verse": "49:13",
+            "headline": "The best person is the one who acts best.",
+            "text": "The Quran says that peoples and tribes were made so that they get to know each other. What counts before God is conduct. For marriage itself, many Muslims also follow rules about faith and the consent of the family, so ask someone you trust."
+          },
+          "hinduism": {
+            "verse": "6:32",
+            "headline": "See the same Self in everyone.",
+            "text": "Krishna praises those who feel the joy and pain of others as their own. That asks your family to see the person you love. It also asks you to see the worry of your parents."
+          },
+          "christianity": {
+            "verse": "Mark 10:7-9",
+            "headline": "A couple begins a new home.",
+            "text": "Jesus says that the two leave their parents and become one. This does not end the love for the parents. But the couple is now a family of its own."
+          },
+          "buddhism": {
+            "verse": "393",
+            "headline": "Nobody is noble by birth.",
+            "text": "The Buddha speaks against judging people by their family. Truth and good conduct make a person worthy. Your family may see this better when they get to know the person."
+          },
+          "judaism": {
+            "verse": "Song of Songs 8:7",
+            "headline": "Love cannot be drowned or bought.",
+            "text": "The song says that floods cannot put out love, and that riches cannot buy it. Jewish tradition also gives great weight to parents, and to marrying within the faith. Both are part of the talk."
+          },
+          "sikhism": {
+            "verse": "43",
+            "headline": "Look at the light, do not ask for the caste.",
+            "text": "Guru Nanak rejects caste clearly: in the world to come it does not exist. If caste is the reason for the refusal, this verse is a strong word against it."
+          },
+          "zoroastrianism": {
+            "verse": "46:10",
+            "headline": "What counts is what a person does.",
+            "text": "The verse speaks of \"man or woman\" in the same way: whoever does what is best in life is worthy. Many Zoroastrian families care about marrying within the community. The Gathas themselves look at deeds."
+          },
+          "jainism": {
+            "verse": "38",
+            "headline": "Deeds make a person, not birth.",
+            "text": "The verse says that people become what they are by their actions, and not by the family they are born into. It is more than two thousand years old, and still clear."
+          },
+          "science": {
+            "verse": "70",
+            "headline": "All people are almost the same.",
+            "text": "The genes of any two people are 99.9 percent identical. Caste or community is no biological reason against a marriage. How to win over a family is no question for a laboratory: patience, and a relative who can speak for you, often help."
+          }
+        }
+      }
+    ],
+    "more": [
+      "When is divorce right?",
+      "How do I choose the right partner?",
+      "How can love last for many years?"
+    ]
+  },
+  "forgiveness": {
+    "answers": [
+      {
+        "question": "How do I forgive someone who hurt me?",
+        "shared": "All nine say that holding on to hatred hurts the one who holds it. Forgiving does not mean that the wrong was right, and it does not mean that you have to go back to someone who may hurt you again.",
+        "differ": "Christianity asks for forgiveness without counting. Islam also allows a fair punishment, but calls forgiving better. Judaism asks the one who did wrong to make it good again. Buddhism and Jainism see forgiving mainly as freeing your own mind.",
+        "root": "Where God is a judge who forgives, people forgive because they are forgiven too. Where deeds bring their own results, forgiving means to stop the chain of hatred in yourself.",
+        "traditions": {
+          "islam": {
+            "verse": "42:40",
+            "headline": "You may ask for justice, but forgiving is better.",
+            "text": "The verse is honest: an equal response to a wrong is allowed. But the reward of someone who forgives and makes peace lies with God. So you are not weak if you ask for justice, and not foolish if you forgive."
+          },
+          "hinduism": {
+            "verse": "16:3",
+            "headline": "Forgiveness belongs to a godly person.",
+            "text": "Krishna names forgiveness together with courage and freedom from hate. Forgiving takes strength. It is a quality that grows when you practise it in small things."
+          },
+          "christianity": {
+            "verse": "Matthew 18:21-22",
+            "headline": "Forgive again and again.",
+            "text": "Peter wants a limit, and Jesus takes the limit away. In the prayer that he taught, people ask God to forgive them as they forgive others. Often this has to be done anew every day."
+          },
+          "buddhism": {
+            "verse": "3-4",
+            "headline": "Hatred ends when you put it down.",
+            "text": "The verse shows how we tell ourselves the same story again and again: they hurt me, they robbed me. The memory may stay. But when you no longer feed it, the hatred grows quiet."
+          },
+          "judaism": {
+            "verse": "Leviticus 19:18",
+            "headline": "Take no revenge and hold no grudge.",
+            "text": "In the Torah, this stands in the same sentence as loving your neighbour. The verse before it even asks you to tell people openly what they did wrong. Peace needs honest words too."
+          },
+          "sikhism": {
+            "verse": "97",
+            "headline": "Where there is forgiveness, there is God.",
+            "text": "Kabir says that greed and falsehood bring ruin, and that God is present where people forgive. In the moment in which you forgive, you are near to God."
+          },
+          "zoroastrianism": {
+            "verse": "33:11",
+            "headline": "Ask for mercy, and learn to give it.",
+            "text": "The Gathas speak more about right and wrong than about forgiving. In this verse, Zarathushtra asks God for mercy on the day when everyone receives what they have earned. Whoever hopes for mercy can also give it."
+          },
+          "jainism": {
+            "verse": "40",
+            "headline": "Asking for forgiveness makes the mind happy.",
+            "text": "Every year, Jains ask everyone for forgiveness for any hurt they have caused. The verse says that this brings a happy mind, kindness to all beings, and freedom from fear. You can begin by asking, not only by giving."
+          },
+          "science": {
+            "verse": "8",
+            "headline": "Forgiving goes with better feelings.",
+            "text": "People in this study imagined that they had been hurt, and then either forgave or did not. Forgiving went together with more positive feelings. This is one small study. It fits with others, but nobody should be pushed to forgive."
+          }
+        }
+      },
+      {
+        "question": "I did something wrong. How do I forgive myself?",
+        "shared": "All of them leave a door open: you are more than the worst thing you did. They agree on the way as well. Admit it, make it good where you can, and live differently from now on.",
+        "differ": "In Islam, Christianity, Judaism and Sikhism, God forgives a person who turns back. In Buddhism and Jainism, nobody can take the deed from you, but good deeds and honesty change where you are going. Science speaks of being kind to yourself, not of guilt before God.",
+        "root": "For some, guilt is a broken bond with God, which God can heal. For others, it is the natural result of a deed, which only new deeds can change.",
+        "traditions": {
+          "islam": {
+            "verse": "39:53",
+            "headline": "Never give up hope in God's mercy.",
+            "text": "The verse speaks to people who have wronged themselves, and tells them not to despair. God forgives all sins. The next verse asks them to turn back to God."
+          },
+          "hinduism": {
+            "verse": "9:30-31",
+            "headline": "Even someone who did great wrong can turn around.",
+            "text": "Krishna says that a person who truly turns to God counts as good, because the decision is right. And he promises that no one who loves him is lost."
+          },
+          "christianity": {
+            "verse": "1 John 1:9",
+            "headline": "Say it openly, and God will forgive.",
+            "text": "The verse asks for one thing: do not hide it. God is called faithful, so forgiveness does not depend on how you feel today. If you hurt a person, speak to that person too."
+          },
+          "buddhism": {
+            "verse": "173",
+            "headline": "Good deeds can cover the old ones.",
+            "text": "The Buddha compares such a person with the moon that comes out from behind the clouds. The past stays as it was, but it does not have to darken everything. What you do next counts."
+          },
+          "judaism": {
+            "verse": "Isaiah 1:18",
+            "headline": "Red as scarlet can become white as snow.",
+            "text": "God invites people to talk it over. The verses before it say what to do: stop doing evil and learn to do good. In Judaism, you first ask the person you hurt, and then God."
+          },
+          "sikhism": {
+            "verse": "63",
+            "headline": "God holds you close, like a father his child.",
+            "text": "A child makes countless mistakes. The father teaches, and then takes the child into his arms again. Guru Arjan Dev says that God forgives past faults in this way, and shows us the right path."
+          },
+          "zoroastrianism": {
+            "verse": "34:15",
+            "headline": "Ask to learn what is best.",
+            "text": "Zarathushtra prays to learn the best words and deeds. The Gathas look forward: every new day asks you to choose again. The choice you make now is stronger than your regret."
+          },
+          "jainism": {
+            "verse": "2",
+            "headline": "Say: \"I have done it.\"",
+            "text": "The verse is simple. If you did it, say so, and if you did not, say that. A lie on top of a wrong makes it heavier. Honest words are the beginning of becoming free."
+          },
+          "science": {
+            "verse": "18",
+            "headline": "Being kind to yourself can be learned.",
+            "text": "This review found promising evidence that exercises in self-compassion make people judge themselves less harshly. Being kind to yourself does not mean that the wrong does not matter. It gives you the strength to make it good."
+          }
+        }
+      }
+    ],
+    "more": [
+      "What if the person is not sorry?",
+      "How do I ask for forgiveness?",
+      "Can everything be forgiven?"
+    ]
+  }
+}

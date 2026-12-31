@@ -13,6 +13,8 @@ const BOOKS = [
   { id: 'judaism', name: 'Hebrew Bible', url: 'https://ebible.org', credit: 'Hebrew, with the English of the Jewish Publication Society, 1917' },
   { id: 'sikhism', name: 'Guru Granth Sahib', url: 'https://github.com/shabados/database', credit: '109 chosen verses in Gurmukhi from Shabad OS, translated into English by AI' },
   { id: 'zoroastrianism', name: 'Gathas of Zarathushtra', url: 'https://www.avesta.org', credit: 'English by C. Bartholomae, from avesta.org' },
+  { id: 'jainism', name: 'Jain Sutras', url: 'https://archive.org', credit: '67 verses, translated by Hermann Jacobi and J. L. Jaini' },
+  { id: 'science', name: 'Research', url: 'https://europepmc.org', credit: '76 sentences from published studies under CC BY, and from NASA, USGS and the NIH' },
 ];
 
 @Component({

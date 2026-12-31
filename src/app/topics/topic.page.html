@@ -1,0 +1,39 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/home" text="" /></ion-buttons>
+    <ion-title>Padho Aur Shikho</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main>
+    <h1>{{ name() }}</h1>
+
+    @if (topic(); as topic) {
+      @for (answer of topic.answers; track answer.question) {
+        <article>
+          <h2>{{ answer.question }}</h2>
+          <app-answer [answer]="answer" [topic]="id()" />
+        </article>
+      }
+
+      <section>
+        <h2 class="small">{{ t().ask }}</h2>
+        <ul>
+          @for (question of topic.more; track question) {
+            <li><button (click)="ask(question)">{{ question }}</button></li>
+          }
+        </ul>
+      </section>
+    } @else if (topic() === null) {
+      <p role="alert">{{ t().problems.offline }}</p>
+    }
+
+    <nav [attr.aria-label]="t().topics">
+      <h2 class="small">{{ t().topics }}</h2>
+      @for (other of others(); track other) {
+        <a [routerLink]="'/topic/' + other" replaceUrl>{{ t().topicNames[other] }}</a>
+      }
+    </nav>
+  </main>
+</ion-content>

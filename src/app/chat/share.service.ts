@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { I18nService } from '../i18n/i18n.service';
 
 // The website's address. The phone app has it in environment.apiUrl.
-const SITE_URL = environment.apiUrl || window.location.origin;
+export const SITE_URL = environment.apiUrl || window.location.origin;
 export const SITE = new URL(SITE_URL).host;
 
 /** Copies and shares answers and pictures, and tells the reader whether it worked. */
@@ -43,12 +43,12 @@ export class ShareService {
     await navigator.share({ title: 'Padho Aur Shikho', text, url: SITE_URL }).catch(() => {});
   }
 
-  /** Shares a picture. Where browsers can't do that, it is saved instead. */
-  async sharePicture(picture: Promise<Blob>) {
+  /** Shares a picture, with a text beside it if there is one. Where browsers can't do that, it is saved instead. */
+  async sharePicture(picture: Promise<Blob>, text?: string) {
     try {
       const file = new File([await picture], 'padho-aur-shikho.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] }).catch(() => {});
+        await navigator.share({ files: [file], text }).catch(() => {});
         return;
       }
       const link = document.createElement('a');

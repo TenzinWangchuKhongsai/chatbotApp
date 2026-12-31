@@ -3,20 +3,43 @@
 
   @if (view(); as v) {
     <blockquote class="scripture" [class]="v.size" [lang]="v.language" [dir]="v.direction" [attr.cite]="passage()!.url">{{ v.scripture }}</blockquote>
+    @if (showsLatin()) {
+      <p class="latin" lang="und-Latn" dir="ltr">{{ passage()!.latin }}</p>
+    }
     @if (v.meaning) {
       <p class="meaning" [lang]="v.meaningLanguage" [dir]="v.meaningDirection">{{ v.meaning }}</p>
-    } @else if (v.waiting) {
-      <p class="meaning waiting" aria-hidden="true"></p>
+    }
+    @if (v.draft && showsDraft()) {
+      <p class="meaning draft" [lang]="language()" dir="auto">{{ translation() }}</p>
+      <p class="warning">{{ t().aiWarning }}</p>
     }
     <figcaption>
       <a [href]="passage()!.url" target="_blank" rel="noopener">{{ v.place }}</a>
       <span>{{ v.proof }}</span>
       @if (!writing()) {
         <div class="actions">
-          <button class="action" (click)="sharePicture()"><ion-icon name="image-outline" aria-hidden="true" />{{ t().picture }}</button>
+          @if (v.draft && !showsDraft()) {
+            <button class="action" (click)="showsDraft.set(true)"><ion-icon name="language-outline" aria-hidden="true" />{{ t().aiTranslation }}</button>
+          }
+          <button class="action" (click)="around.set(true)"><ion-icon name="book-outline" aria-hidden="true" />{{ t().around }}</button>
+          @if (passage()!.latin) {
+            <button class="action" (click)="showsLatin.set(!showsLatin())" [attr.aria-pressed]="showsLatin()">
+              <ion-icon name="text-outline" aria-hidden="true" />{{ t().latin }}
+            </button>
+          }
+          <button class="action" (click)="save()" [attr.aria-pressed]="isSaved()">
+            <ion-icon [name]="isSaved() ? 'bookmark' : 'bookmark-outline'" aria-hidden="true" />{{ isSaved() ? t().saved : t().saveVerse }}
+          </button>
+          @if (canShare()) {
+            <button class="action" (click)="sharePicture()"><ion-icon name="image-outline" aria-hidden="true" />{{ t().picture }}</button>
+          }
           <ng-content />
         </div>
       }
     </figcaption>
   }
 </figure>
+
+@if (around()) {
+  <app-around [passage]="passage()!" [language]="language()" (closed)="around.set(false)" />
+}

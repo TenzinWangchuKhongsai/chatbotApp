@@ -4,16 +4,18 @@ Gemini API Proxy — keeps the API key on the backend.
 A question takes two requests: Gemini names verses, scriptures.py looks up their words, and Gemini
 writes the answer from them. The answer goes to the page piece by piece, as server-sent events:
 
-    {"type": "verses", "passages": [...], "danger": false}    always first
+    {"type": "verses", "passages": [...],                     always first
+     "concern": "" | "suicide" | "violence", "hostile": false}
     {"type": "text", "text": "..."}                           many times
     {"type": "restart"}                                       the text so far broke off, a new one follows
-    {"type": "done"}  or  {"type": "error", "reason": "busy" | "blocked" | "lost"}
+    {"type": "done"}  or  {"type": "error", "reason": "busy" | "blocked" | "lost" | "today"}
 
 SECURITY MEASURES:
 - API key(s) are read from env and sent in a header, so they never reach the browser or a logged URL
 - The instructions to Gemini live in prompts.py, so callers can't use this as a free general-purpose AI
 - All inputs are validated via Pydantic models
-- Rate limited per IP
+- Rate limited per IP, by the minute and by the day, and in all by the day
+- An answer that was given before is sent again without asking Gemini (answer_cache.py)
 - Users see a generic message; the real cause goes to the server log
 """
 
@@ -24,16 +26,21 @@ import logging
 import os
 import time
 from collections.abc import AsyncIterator
+from typing import Literal
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 
+import answer_cache
 import prompts
 from models import ChatRequest
-from rate_limiter import chat_limiter, CHAT_WINDOW, CHAT_MAX
-from scriptures import find
+from rate_limiter import (
+    chat_limiter, client_ip, read_limiter, used_today,
+    CHAT_DAY_MAX, CHAT_DAY_TOTAL, CHAT_MAX, CHAT_WINDOW, READ_MAX, READ_WINDOW,
+)
+from scriptures import around, find
 
 load_dotenv()
 
@@ -70,14 +77,6 @@ _busy_until: dict[str, float] = {}
 
 class NoAnswer(Exception):
     """The page has a message for each reason, in the language of the reader."""
-
-
-def _get_client_ip(request: Request) -> str:
-    """Extract client IP, respecting X-Forwarded-For if behind a reverse proxy."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
 
 
 async def _pieces(client: httpx.AsyncClient, model: str, key: str, body: dict) -> AsyncIterator[str]:
@@ -147,14 +146,12 @@ async def _ask(client: httpx.AsyncClient, system: str, contents: list[dict], **c
     raise NoAnswer("lost" if started else "busy")
 
 
-async def _choose(client: httpx.AsyncClient, perspective: str, contents: list[dict]) -> tuple[list[dict], bool]:
+async def _choose(client: httpx.AsyncClient, req: ChatRequest, books: list[str], contents: list[dict]) -> tuple[list[dict], str, bool]:
     """
-    The passages that fit the question, and whether a life may be in danger.
-    Gemini only names verses. Their words come from the stored scripture, and names that don't exist are dropped.
+    The passages that fit the question, whether someone needs help ("suicide", "violence" or ""), and whether
+    the question is hostile. Gemini only names verses. Their words come from the stored scripture, and names
+    that don't exist are dropped.
     """
-    books = prompts.books_for(perspective)
-    if not books:
-        return [], False
     system, schema = prompts.build_choice(books)
     reply = ""
     async for piece in _ask(client, system, contents, responseMimeType="application/json", responseSchema=schema):
@@ -164,39 +161,49 @@ async def _choose(client: httpx.AsyncClient, perspective: str, contents: list[di
         named = {book: [str(ref) for ref in choice[book]] for book in books}
     except (ValueError, KeyError, TypeError):
         log.warning("Gemini's choice of verses was unreadable: %s", reply[:200])
-        return [], False
+        return [], "", False
 
     passages = []
     for book in books:
-        found = [passage for ref in named[book] if (passage := find(book, ref))]
+        found = [passage for ref in named[book] if (passage := find(book, ref, req.language))]
         if len(found) < len(named[book]):
             log.info("Not every verse Gemini named exists: %s %.80s", book, named[book])
-        # One each to compare the traditions, two for an answer from a single one
-        passages += list({passage["ref"]: passage for passage in found}.values())[:1 if perspective == "all" else 2]
-    return passages, choice.get("danger") is True
+        # One each to compare traditions, two for an answer from a single one
+        passages += list({passage["ref"]: passage for passage in found}.values())[:1 if len(books) > 1 else 2]
+    concern = choice.get("concern")
+    return passages, concern if concern in ("suicide", "violence") else "", choice.get("hostile") is True
 
 
 def _event(type: str, **data) -> str:
     return f"data: {json.dumps({'type': type} | data, ensure_ascii=False)}\n\n"
 
 
-async def _answer(req: ChatRequest) -> AsyncIterator[str]:
+async def _answer(req: ChatRequest, key: str) -> AsyncIterator[str]:
+    """Writes an answer. If the key is not empty, a complete one is kept under it."""
     contents = [{"role": turn.role, "parts": [{"text": turn.text}]} for turn in req.history]
     contents.append({"role": "user", "parts": [{"text": prompts.CHALLENGE if req.challenge else req.question}]})
+    traditions = prompts.traditions_for(req.perspective, req.versus)
     try:
         async with httpx.AsyncClient(verify=SSL_CONTEXT, timeout=TIMEOUT) as client:
-            passages, danger = ([], False) if req.challenge else await _choose(client, req.perspective, contents)
-            if danger:
-                passages, system = [], prompts.build_comfort(req.perspective, req.language)
+            passages, concern, hostile = [], "", False
+            if not req.challenge:
+                passages, concern, hostile = await _choose(client, req, traditions, contents)
+            if concern:
+                passages, system = [], prompts.build_comfort(concern, req.perspective, req.language)
             elif req.challenge:
-                system = prompts.build_challenge(req.perspective, req.language)
-            elif req.perspective == "all":
-                system = prompts.build_comparison(passages, req.language)
+                system = prompts.build_challenge(req.perspective, req.language, req.versus)
+            elif len(traditions) > 1:
+                system = prompts.build_comparison(passages, req.language, traditions, hostile)
             else:
-                system = prompts.build_answer(req.perspective, passages, req.language)
-            yield _event("verses", passages=passages, danger=danger)
+                system = prompts.build_answer(req.perspective, passages, req.language, hostile)
+            verses = {"passages": passages, "concern": concern, "hostile": hostile}
+            yield _event("verses", **verses)
+            text = ""
             async for piece in _ask(client, system, contents):
+                text = "" if piece is None else text + piece
                 yield _event("restart") if piece is None else _event("text", text=piece)
+            if key and passages and not hostile:
+                await asyncio.to_thread(answer_cache.put, key, {"verses": verses, "text": text})
             yield _event("done")
     except NoAnswer as e:
         yield _event("error", reason=str(e))
@@ -206,12 +213,41 @@ async def _answer(req: ChatRequest) -> AsyncIterator[str]:
         yield _event("error", reason="lost")
 
 
+def _stream(events) -> StreamingResponse:
+    # Without X-Accel-Buffering, some proxies collect the whole answer before passing it on
+    return StreamingResponse(events, media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+
+
 @router.post("/chat")
 async def chat(req: ChatRequest, request: Request):
     """Answer a question, or challenge the previous answer, from the chosen perspective."""
-    if not chat_limiter.is_allowed(f"ip:{_get_client_ip(request)}", CHAT_WINDOW, CHAT_MAX):
+    ip = client_ip(request)
+    if not chat_limiter.is_allowed(f"ip:{ip}", CHAT_WINDOW, CHAT_MAX):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Too many questions at once. Please wait a minute and try again."
         )
-    # Without X-Accel-Buffering, some proxies collect the whole answer before passing it on
-    return StreamingResponse(_answer(req), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+    # Only first questions: what someone means later depends on the conversation
+    key = "" if req.history or req.challenge else answer_cache.key(
+        req.question, req.perspective, req.language, *req.versus
+    )
+    if kept := await asyncio.to_thread(answer_cache.get, key):
+        return _stream(iter([_event("verses", **kept["verses"]), _event("text", text=kept["text"]), _event("done")]))
+    if await asyncio.to_thread(used_today, f"ip:{ip}") > CHAT_DAY_MAX or await asyncio.to_thread(used_today, "all") > CHAT_DAY_TOTAL:
+        log.warning("A daily limit is reached")
+        return _stream(iter([_event("error", reason="today")]))
+    return _stream(_answer(req, key))
+
+
+@router.get("/passage")
+def passage(
+    request: Request, response: Response, book: Literal[tuple(prompts.PERSPECTIVES)], key: str = Query(max_length=60),
+    language: Literal[tuple(prompts.LANGUAGES)] = "English",
+):
+    """A passage with the verses around it and a commentary, all from the stored texts."""
+    if not read_limiter.is_allowed(f"ip:{client_ip(request)}", READ_WINDOW, READ_MAX):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests. Please wait a minute and try again.")
+    found = around(book, key, language)
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such verse.")
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return found

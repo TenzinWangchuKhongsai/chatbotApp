@@ -1,0 +1,149 @@
+dialog {
+  width: 100%;
+  max-width: none;
+  max-height: 88dvh;
+  margin: auto 0 0;
+  padding: 0 20px max(20px, env(safe-area-inset-bottom));
+  text-align: start;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-top: 3px solid var(--gold);
+  overscroll-behavior: contain;
+
+  &[open] { animation: rise 0.22s ease-out; }
+  &::backdrop { background: rgb(8 13 32 / 0.55); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(32px); }
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  background: var(--surface);
+
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    margin-inline-end: -10px;
+    font-size: 24px;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+
+    &:hover { background: var(--surface2); }
+  }
+}
+
+h2, h3 {
+  margin: 0;
+  font: 400 21px/1.35 var(--font-book);
+}
+
+h3 {
+  margin-bottom: 10px;
+  font-size: 19px;
+  color: var(--gold-light);
+}
+
+section { margin-bottom: 26px; }
+
+p {
+  margin: 0 0 6px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.verse {
+  padding: 12px 0;
+  border-top: 1px solid var(--border-faint);
+
+  &:lang(ur) { line-height: 2.1; }
+}
+
+/* The verse the answer speaks about */
+.here {
+  margin: 0 -20px;
+  padding: 14px 20px;
+  background: var(--gold-pale);
+  border-top-color: var(--gold);
+
+  & + .verse { border-top-color: var(--gold); }
+}
+
+.ref {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.original {
+  font-family: var(--font-book);
+  font-size: 20px;
+  color: var(--scripture);
+
+  &:lang(ar) {
+    font-family: 'Amiri Quran', serif;
+    font-size: 24px;
+    line-height: 2;
+  }
+  &:lang(he) { font-size: 24px; }
+}
+
+.latin {
+  font: italic 16px/1.6 var(--font-book);
+  color: var(--text-dim);
+}
+
+.small, details {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.note-text { max-width: 70ch; }
+
+.waiting {
+  height: 160px;
+  background: repeating-linear-gradient(var(--surface3) 0 2px, transparent 2px 32px);
+}
+
+.again {
+  min-height: 48px;
+  margin: 10px 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--button);
+  color: var(--on-button);
+}
+
+a {
+  color: var(--gold-light);
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 700px) {
+  dialog {
+    width: 620px;
+    max-height: 84dvh;
+    margin: auto;
+  }
+}

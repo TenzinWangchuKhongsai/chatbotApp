@@ -6,52 +6,6 @@ h3 {
   color: var(--gold-light);
 }
 
-/* The helpline comes before everything else, in calm colors: it should not frighten anyone */
-aside {
-  margin-bottom: 26px;
-  padding: 22px 22px 14px;
-  background: var(--care);
-  color: var(--on-care);
-  border-radius: 14px;
-
-  h3 {
-    font-size: 24px;
-    color: inherit;
-  }
-
-  p {
-    margin: 0 0 18px;
-    font-size: 17px;
-    line-height: 1.6;
-  }
-
-  a {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 11px 0;
-    font-size: 16px;
-    line-height: 1.6;
-    color: inherit;
-    text-underline-offset: 4px;
-  }
-
-  .call {
-    justify-content: center;
-    gap: 10px;
-    min-height: 56px;
-    padding: 4px 16px;
-    font-size: 19px;
-    font-weight: 600;
-    text-decoration: none;
-    background: var(--on-care);
-    color: var(--care);
-    border-radius: 28px;
-
-    ion-icon { font-size: 23px; }
-  }
-}
-
 /* The lozenge of the second verse reaches above its frame */
 app-verse + app-verse { margin-top: 38px; }
 
@@ -65,6 +19,8 @@ app-verse + app-verse { margin-top: 38px; }
 
   @media (min-width: 640px) {
     grid-template-columns: 1fr 1fr;
+
+    > :nth-child(3) { grid-column: 1 / -1; }  /* why they differ */
 
     &.waiting { min-height: 190px; }
   }
@@ -135,4 +91,36 @@ app-verse { margin-bottom: 22px; }
   flex-wrap: wrap;
   gap: 2px 4px;
   margin: 8px -12px 0;
+}
+
+.hostile {
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  background: var(--surface2);
+  border-radius: 10px;
+}
+
+.thoughts {
+  margin-top: 16px;
+
+  label {
+    font: 400 19px/1.35 var(--font-book);
+    color: var(--gold-light);
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    margin: 8px 0 6px;
+    padding: 13px 16px;
+    font: 17px/1.6 var(--font-text);
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--text-muted);
+    border-radius: 10px;
+    resize: vertical;
+  }
 }

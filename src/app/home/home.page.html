@@ -25,9 +25,14 @@
       <p>{{ t().perspectives }}</p>
       <div class="perspectives">
         @for (p of perspectives; track p.id) {
-          <button [id]="'tab-' + p.id" (click)="choose(p.id)" [attr.aria-pressed]="p.id === perspective()">
+          <button [id]="'tab-' + p.id" (click)="choose(p.id)" [attr.aria-pressed]="p.id === perspective() && !versus().length">
             <app-symbol [of]="p.id" />{{ name(p.id) }}
           </button>
+          @if (p.id === 'all') {
+            <button id="tab-versus" (click)="choose('all', ['buddhism', 'science'])" [attr.aria-pressed]="!!versus().length">
+              <ion-icon name="git-compare-outline" aria-hidden="true" />{{ t().versus }}
+            </button>
+          }
         }
       </div>
     </nav>
@@ -43,7 +48,25 @@
             </div>
           </div>
 
-          <app-daily-verse [perspective]="perspective()" (ask)="askAbout($event)" />
+          @if (versus().length) {
+            <div class="pair">
+              @for (p of perspectives; track p.id) {
+                @if (p.id !== 'all') {
+                  <button (click)="pick(p.id)" [attr.aria-pressed]="versus().includes(p.id)"><app-symbol [of]="p.id" />{{ name(p.id) }}</button>
+                }
+              }
+            </div>
+          } @else {
+            @if (perspective() === 'all') {
+              <nav class="topics" [attr.aria-label]="t().topics">
+                <h2>{{ t().topics }}</h2>
+                @for (topic of topics; track topic) {
+                  <a [routerLink]="'/topic/' + topic">{{ t().topicNames[topic] }}</a>
+                }
+              </nav>
+            }
+            <app-daily-verse [perspective]="perspective()" (ask)="askAbout($event)" />
+          }
 
           <h2>{{ t().examples }}</h2>
           <ul>
@@ -63,7 +86,7 @@
           <p role="status" [class.visually-hidden]="turn.state !== 'choosing' && (turn.state !== 'writing' || turn.text)">{{ status(turn) }}</p>
 
           <app-answer [answer]="turn" [choosing]="turn.state === 'choosing'" [writing]="turn.state === 'writing'">
-            @if ($last && turn.state === 'done' && !turn.challenge && !turn.danger) {
+            @if ($last && turn.state === 'done' && !turn.challenge && !turn.concern && !turn.hostile) {
               <button class="action" (click)="ask(turn.question, true)">
                 <ion-icon name="scale-outline" aria-hidden="true" />{{ t().challenge }}
               </button>
@@ -116,6 +139,9 @@
       <button (click)="theme.toggle()">
         <ion-icon [name]="theme.dark() ? 'sunny-outline' : 'moon-outline'" aria-hidden="true" />{{ theme.dark() ? t().light : t().dark }}
       </button>
+      @if (install.possible()) {
+        <button (click)="close(); install.ask()"><ion-icon name="download-outline" aria-hidden="true" />{{ t().install }}</button>
+      }
       <button (click)="shareApp()"><ion-icon name="share-social-outline" aria-hidden="true" />{{ t().shareApp }}</button>
       <button (click)="close()" routerLink="/app-info"><ion-icon name="information-circle-outline" aria-hidden="true" />{{ t().about }}</button>
       <button (click)="close()" routerLink="/privacy"><ion-icon name="lock-closed-outline" aria-hidden="true" />{{ t().privacy }}</button>
@@ -134,10 +160,23 @@
       @for (answer of answers(); track answer) {
         <button (click)="reopen(answer)">
           <app-symbol [of]="answer.perspective" />
-          <span class="question" dir="auto">{{ answer.question }}</span>
+          <span class="question" dir="auto">{{ answer.question }}
+            @if (answer.thoughts) { <small>{{ answer.thoughts }}</small> }
+          </span>
         </button>
       } @empty {
-        <p>{{ panel() === 'saved' ? t().noSaved : t().noHistory }}</p>
+        @if (panel() === 'history' || !library.verses().length) {
+          <p>{{ panel() === 'saved' ? t().noSaved : t().noHistory }}</p>
+        }
+      }
+      @if (panel() === 'saved' && library.verses().length) {
+        <h3>{{ t().savedVerses }}</h3>
+        @for (saved of library.verses(); track saved.passage.id + saved.passage.ref) {
+          <details>
+            <summary><app-symbol [of]="saved.passage.id" />{{ cite(saved.passage) }}</summary>
+            <app-verse [perspective]="saved.passage.id" [passage]="saved.passage" [translation]="saved.passage.translation ?? ''" [language]="saved.language" />
+          </details>
+        }
       }
       @if (panel() === 'history' && answers().length) {
         <button class="clear" (click)="library.clearHistory()"><ion-icon name="trash-outline" aria-hidden="true" />{{ t().clearHistory }}</button>

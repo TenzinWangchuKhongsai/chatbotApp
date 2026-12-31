@@ -1,20 +1,24 @@
-import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonFooter, IonHeader, IonIcon, IonToolbar } from '@ionic/angular/standalone';
 
-import { Answer, answerAsText } from '../chat/answer';
+import { Answer, answerAsText, cite, Passage } from '../chat/answer';
 import { AnswerComponent } from '../chat/answer.component';
 import { askBackend, Problem } from '../chat/chat-api';
 import { Library } from '../chat/library';
 import { ShareService } from '../chat/share.service';
+import { readLink, Suggested, Suggestion } from '../chat/suggestion';
+import { VerseComponent } from '../chat/verse.component';
 import { withTranslations } from '../daily/daily';
 import { DailyVerseComponent } from '../daily/daily-verse.component';
 import { I18nService, Texts } from '../i18n/i18n.service';
+import { InstallService } from '../install.service';
 import { Language, LANGUAGES } from '../languages';
 import { PERSPECTIVES } from '../perspectives';
 import { SymbolComponent } from '../symbol.component';
 import { ThemeService } from '../theme.service';
+import { loadTopics, TOPICS } from '../topics/topics';
 import { VoiceService } from '../voice.service';
 
 const MAX_TURN_CHARS = 30000;  // Same limit as ChatTurn in the backend's models.py
@@ -30,7 +34,7 @@ type Panel = 'menu' | 'language' | 'history' | 'saved';
   selector: 'app-home',
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
-  imports: [AnswerComponent, DailyVerseComponent, FormsModule, IonContent, IonFooter, IonHeader, IonIcon, IonToolbar, RouterLink, SymbolComponent],
+  imports: [AnswerComponent, DailyVerseComponent, FormsModule, IonContent, IonFooter, IonHeader, IonIcon, IonToolbar, RouterLink, SymbolComponent, VerseComponent],
 })
 export class HomePage implements OnDestroy {
   protected readonly i18n = inject(I18nService);
@@ -38,14 +42,18 @@ export class HomePage implements OnDestroy {
   protected readonly library = inject(Library);
   protected readonly theme = inject(ThemeService);
   protected readonly voice = inject(VoiceService);
+  protected readonly install = inject(InstallService);
   private readonly share = inject(ShareService);
+  private readonly suggestion = inject(Suggestion);
 
   private readonly input = viewChild.required<ElementRef<HTMLTextAreaElement>>('input');
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
   private readonly content = viewChild.required(IonContent);
 
   protected readonly perspectives = PERSPECTIVES;
+  protected readonly topics = TOPICS;
   protected readonly perspective = signal('all');
+  protected readonly versus = signal<string[]>([]);  // Two traditions to compare, or none
   protected readonly turns = signal<Turn[]>([]);
   protected readonly draft = signal('');
   protected readonly offline = signal(!navigator.onLine);
@@ -59,9 +67,22 @@ export class HomePage implements OnDestroy {
     window.addEventListener('online', this.checkConnection);
     window.addEventListener('offline', this.checkConnection);
 
+    // Shared links bring a question along, and so do the topic pages
+    this.suggestion.next.set(readLink(location.hash.slice(1)));
+    effect(() => {
+      const suggested = this.suggestion.next();
+      if (suggested) untracked(() => this.take(suggested));
+    });
+
+    // So that they can be read later without a connection
+    effect(() => {
+      const language = this.i18n.page();
+      setTimeout(() => loadTopics(language), 4000);
+    });
+
     // On phones not all perspectives fit side by side
     effect(() => {
-      const id = this.perspective();
+      const id = this.versus().length ? 'versus' : this.perspective();
       setTimeout(() => document.getElementById(`tab-${id}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
     });
   }
@@ -84,23 +105,36 @@ export class HomePage implements OnDestroy {
 
   /** Example questions. After a change of perspective, the question asked before comes first. */
   protected readonly examples = computed(() => {
-    const examples = this.t().questions[this.perspective() as keyof Texts['questions']];
+    const examples = this.versus().length ? this.t().versusQuestions : this.t().questions[this.perspective() as keyof Texts['questions']];
     return [...new Set([this.lastQuestion(), ...examples])].filter(Boolean);
   });
 
   protected readonly purpose = computed(() => {
     const id = this.perspective();
-    if (id === 'all') return this.t().purpose;
-    return (id in this.t().books ? this.t().purposeOne : this.t().purposeNoVerse).replace('{name}', this.name(id));
+    if (this.versus().length) return this.t().versusPurpose;
+    return id === 'all' ? this.t().purpose : this.t().purposeOne.replace('{name}', this.name(id));
   });
 
   protected name(id: string): string {
     return this.t().names[id as keyof Texts['names']];
   }
 
-  protected choose(perspective: string) {
+  protected choose(perspective: string, versus: string[] = []) {
     this.startOver();
     this.perspective.set(perspective);
+    this.versus.set(versus);
+  }
+
+  /** Puts a tradition in the place of the one chosen first: there are always two. */
+  protected pick(id: string) {
+    if (!this.versus().includes(id)) this.versus.update(pair => [pair[1], id]);
+  }
+
+  private take({ question, perspective, versus, send }: Suggested) {
+    this.suggestion.next.set(null);
+    this.choose(perspective, versus);
+    if (send) this.ask(question);
+    else setTimeout(() => this.write(question));
   }
 
   protected askAbout(verse: { perspective: string; question: string }) {
@@ -137,7 +171,7 @@ export class HomePage implements OnDestroy {
 
     // An answer that was still on its way stays as it is, or goes if nothing has arrived
     const before = this.turns().filter(turn => turn.text).map(turn => this.isBusy(turn) ? { ...turn, state: 'done' as const } : turn);
-    let turn: Turn = { question, challenge, perspective: this.perspective(), language: code, text: '', passages: [], state: 'choosing' };
+    let turn: Turn = { question, challenge, perspective: this.perspective(), versus: this.versus(), language: code, text: '', passages: [], state: 'choosing' };
     const show = (change: Partial<Turn>) => {
       turn = { ...turn, ...change };
       this.turns.set([...before, turn]);
@@ -149,12 +183,12 @@ export class HomePage implements OnDestroy {
       { role: 'user' as const, text: question },
       { role: 'model' as const, text: answerAsText({ question, ...answer }, this.t()).slice(0, MAX_TURN_CHARS) },
     ]);
-    const events = askBackend({ question, challenge, history, perspective: turn.perspective, language: name }, request.signal);
+    const events = askBackend({ question, challenge, history, perspective: turn.perspective, versus: this.versus(), language: name }, request.signal);
     for await (const event of events) {
       if (event.type === 'verses') event.passages = await withTranslations(event.passages, code);
       if (request.signal.aborted) return;
       switch (event.type) {
-        case 'verses': show({ passages: event.passages, danger: event.danger, state: 'writing' }); break;
+        case 'verses': show({ passages: event.passages, concern: event.concern, hostile: event.hostile, state: 'writing' }); break;
         case 'text': show({ text: turn.text + event.text }); break;
         case 'restart': show({ text: '' }); break;
         case 'error': show({ state: event.reason }); break;
@@ -217,12 +251,17 @@ export class HomePage implements OnDestroy {
     this.close();
     this.startOver();
     this.perspective.set(answer.perspective);
+    this.versus.set(answer.versus ?? []);
     if (answer.text) {
       this.turns.set([{ ...answer, state: 'done' }]);
       this.content().scrollToTop();
     } else {
       this.write(answer.question);  // older versions kept only the question
     }
+  }
+
+  protected cite(passage: Passage): string {
+    return cite(passage, this.t());
   }
 
   protected shareApp() {

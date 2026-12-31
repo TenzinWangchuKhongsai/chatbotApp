@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular/standalone';
 
 import { cite, Passage } from '../chat/answer';
@@ -11,7 +11,7 @@ import { loadDailyVerse } from './daily';
   selector: 'app-daily-verse',
   imports: [IonIcon, VerseComponent],
   template: `
-    @if (hasVerses() && verse() !== null) {
+    @if (verse() !== null) {
       <h2>{{ t().daily }}</h2>
       <app-verse [perspective]="verse()?.id ?? perspective()" [passage]="verse() ?? undefined"
         [translation]="verse()?.translation ?? ''" [language]="i18n.page()">
@@ -33,9 +33,6 @@ export class DailyVerseComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly t = this.i18n.t;
   protected readonly verse = signal<Passage | null | undefined>(undefined);  // Null if it can't be loaded
-
-  /** Jainism and science have no stored scripture. */
-  protected readonly hasVerses = computed(() => this.perspective() === 'all' || this.perspective() in this.t().books);
 
   constructor() {
     effect(async () => {

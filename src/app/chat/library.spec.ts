@@ -42,8 +42,9 @@ describe('Library', () => {
 
   it('does not keep questions of people in danger', () => {
     const library = new Library();
-    library.remember(answer('I cannot go on', { danger: true }));
+    library.remember(answer('I cannot go on', { concern: 'violence' }));
     library.remember(answer('मैं अब जीना नहीं चाहता'));
+    library.remember(answer('Prove that they are all bad', { hostile: true }));
     expect(localStorage.getItem('pasi_history')).toBeNull();
   });
 
@@ -56,6 +57,31 @@ describe('Library', () => {
     library.toggleSaved(answer('Two'));
     expect(library.isSaved(answer('Two'))).toBeFalse();
     expect(library.isSaved(answer('One'))).toBeTrue();
+  });
+
+  it('keeps the thoughts of the reader, and saves the answer with them', () => {
+    const library = new Library();
+    expect(library.writeThoughts(answer('One'), 'This helped me')).toBeTrue();
+    expect(new Library().thoughts(answer('One'))).toBe('This helped me');
+    library.writeThoughts(answer('One'), 'Even more now');
+    expect(library.saved().length).toBe(1);
+    expect(library.thoughts(answer('One'))).toBe('Even more now');
+    expect(library.thoughts(answer('Two'))).toBe('');
+  });
+
+  it('saves and removes single verses', () => {
+    const verse = { id: 'islam', ref: '94:5', original: 'x', lang: 'ar', english: 'y', by: 'z', url: '' };
+    const library = new Library();
+    library.toggleVerse(verse, 'hi');
+    expect(new Library().verses()).toEqual([{ passage: verse, language: 'hi' }]);
+    expect(library.isVerseSaved(verse)).toBeTrue();
+    library.toggleVerse(verse, 'hi');
+    expect(new Library().verses()).toEqual([]);
+  });
+
+  it('knows answers to people in danger from older versions', () => {
+    localStorage.setItem('pasi_bookmarks', JSON.stringify([{ ...answer('Help'), danger: true }]));
+    expect(new Library().saved()[0].concern).toBe('suicide');
   });
 
   it('says when the storage is full', () => {

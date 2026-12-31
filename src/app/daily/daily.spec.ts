@@ -8,17 +8,16 @@ describe('daily verse', () => {
 
   it('shows another tradition every day, and every verse before one returns', () => {
     const start = today();
-    const days = Array.from({ length: 56 }, (_, i) => pick('all', start + i));
-    expect(new Set(days.slice(0, 7).map(v => v.id)).size).toBe(7);
-    expect(new Set(days).size).toBe(56);
-    expect(pick('all', start + 56)).toBe(days[0]);
+    const days = Array.from({ length: 72 }, (_, i) => pick('all', start + i));
+    expect(new Set(days.slice(0, 9).map(v => v.id)).size).toBe(9);
+    expect(new Set(days).size).toBe(72);
+    expect(pick('all', start + 72)).toBe(days[0]);
   });
 
   it('stays with the tradition the reader has chosen', () => {
     const days = Array.from({ length: 8 }, (_, i) => pick('sikhism', 20000 + i));
     expect(new Set(days).size).toBe(8);
     expect(days.every(v => v.id === 'sikhism')).toBeTrue();
-    expect(pick('science', 20000)).toBeUndefined();
   });
 
   it('changes at midnight of the reader', () => {
@@ -26,8 +25,18 @@ describe('daily verse', () => {
     expect(today(morning) - today(evening)).toBe(1);
   });
 
-  it('has a translation for every verse', () => {
-    expect(Object.keys(hindi)).toEqual(verses.map(v => `${v.id} ${v.ref}`));
+  it('has a translation for every scripture, by people where there is one', () => {
+    const stored: Record<string, unknown> = hindi;
+    for (const { id, ref } of verses) {
+      const found = stored[`${id} ${ref}`];
+      if (id === 'islam' || id === 'christianity') expect(found).toEqual(jasmine.objectContaining({ translator: jasmine.any(String) }));
+      else expect(typeof found).withContext(`${id} ${ref}`).toBe(id === 'jainism' || id === 'science' ? 'undefined' : 'string');
+    }
+  });
+
+  it('never replaces the translation of a person', async () => {
+    const [passage] = await withTranslations([{ ...verses[0], translation: 'By a person', translator: 'Someone' }], 'hi');
+    expect([passage.translation, passage.translator]).toEqual(['By a person', 'Someone']);
   });
 
   it('lends its translations to the answers', async () => {

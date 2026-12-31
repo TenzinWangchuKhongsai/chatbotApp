@@ -1,0 +1,50 @@
+/* The helplines come before everything else, in calm colors: they should not frighten anyone */
+:host {
+  display: block;
+  margin-bottom: 26px;
+  padding: 22px 22px 14px;
+  background: var(--care);
+  color: var(--on-care);
+  border-radius: 14px;
+}
+
+h3 {
+  margin: 0 0 6px;
+  font: 400 21px/1.35 var(--font-book);
+  font-size: 24px;
+  color: inherit;
+}
+
+p {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 11px 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+.call {
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 16px;
+  font-size: 19px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--on-care);
+  color: var(--care);
+  border-radius: 28px;
+
+  ion-icon { font-size: 23px; }
+}
+
+.call + .call { margin-top: 10px; }

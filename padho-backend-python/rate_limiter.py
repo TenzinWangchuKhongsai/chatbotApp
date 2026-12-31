@@ -1,14 +1,23 @@
 """
-In-memory sliding-window rate limiter.
+Rate limits.
 
-Tracks request counts per key (IP, email, etc.) within configurable windows.
-No external dependencies — suitable for single-instance deployments.
-For multi-instance, replace with Redis-backed limiter.
+- RateLimiter: sliding windows of minutes, in the memory of one server. Stops bursts.
+- used_today: counts per day. With MONGO_URI all servers share the count, otherwise each has its own.
 """
 
+import hashlib
+import ipaddress
+import os
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from threading import Lock
+
+from fastapi import Request
+from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
+
+import database
 
 
 class _RateBucket:
@@ -52,6 +61,8 @@ class RateLimiter:
         self._global_lock = Lock()
 
     def _get_bucket(self, key: str) -> _RateBucket:
+        if len(self._buckets) > 10_000:
+            self.cleanup()
         with self._global_lock:
             return self._buckets[key]
 
@@ -79,6 +90,45 @@ class RateLimiter:
                 del self._buckets[key]
 
 
+# ── Who is asking, and how much was asked today ──────────────────────────────
+
+def client_ip(request: Request) -> str:
+    """
+    The address of the caller. Anyone can write an X-Forwarded-For header, so it only counts on Vercel,
+    which replaces it. An IPv6 user owns a whole /64 network, so that counts as one address.
+    """
+    ip = request.client.host if request.client else "unknown"
+    if os.getenv("VERCEL"):
+        ip = request.headers.get("x-forwarded-for", ip).split(",")[0].strip()
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    return str(ipaddress.ip_network(f"{ip}/64", strict=False)) if address.version == 6 else ip
+
+
+_today: dict[str, int] = {}
+
+
+def used_today(who: str) -> int:
+    """Counts one more use and returns how many there were today. Addresses are only kept as a hash."""
+    now = datetime.now(timezone.utc)
+    secret = os.getenv("JWT_SECRET", "")
+    key = f"{now:%Y-%m-%d}:{hashlib.sha256(f'{secret}{now:%Y-%m-%d}{who}'.encode()).hexdigest()}"
+    if database.counters_collection is not None:
+        try:
+            return database.counters_collection.find_one_and_update(
+                {"_id": key}, {"$inc": {"count": 1}, "$setOnInsert": {"created_at": now}},
+                upsert=True, return_document=ReturnDocument.AFTER,
+            )["count"]
+        except PyMongoError:
+            pass  # count in memory instead
+    if _today and not next(iter(_today)).startswith(f"{now:%Y-%m-%d}"):
+        _today.clear()
+    _today[key] = _today.get(key, 0) + 1
+    return _today[key]
+
+
 # ── Singleton instances ──────────────────────────────────────────────────────
 # Each limiter tracks a different concern so limits don't interfere.
 
@@ -87,6 +137,8 @@ otp_verify_limiter = RateLimiter()     # OTP verification attempts
 login_limiter = RateLimiter()          # Login attempts
 register_limiter = RateLimiter()       # Registration attempts
 chat_limiter = RateLimiter()           # Gemini proxy requests
+read_limiter = RateLimiter()           # Verses around a verse
+report_limiter = RateLimiter()         # Reports of mistakes
 
 
 # ── Limit constants ──────────────────────────────────────────────────────────
@@ -109,6 +161,15 @@ LOGIN_MAX = 5
 REGISTER_WINDOW = 3600
 REGISTER_MAX = 3
 
-# Chat (Gemini proxy): max 20 per IP per minute
+# Chat: max 12 per IP per minute, and per day 200 per IP and DAILY_QUESTIONS in all. Mobile networks
+# in India put many people behind one address, so the limit per address can't be much lower.
 CHAT_WINDOW = 60
-CHAT_MAX = 20
+CHAT_MAX = 12
+CHAT_DAY_MAX = 200
+CHAT_DAY_TOTAL = int(os.getenv("DAILY_QUESTIONS") or 2000)
+
+READ_WINDOW = 60
+READ_MAX = 120
+
+REPORT_WINDOW = 3600
+REPORT_MAX = 10

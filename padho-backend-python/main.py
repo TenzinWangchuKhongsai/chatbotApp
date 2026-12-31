@@ -39,6 +39,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from auth import router as auth_router
 from gemini_proxy import router as chat_router
+from reports import router as reports_router
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 
@@ -53,6 +54,7 @@ app = FastAPI(
 # ── Routers ──────────────────────────────────────────────────────────────────
 app.include_router(auth_router)
 app.include_router(chat_router)
+app.include_router(reports_router)
 
 
 @app.get("/")
@@ -141,8 +143,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "max-age=31536000; includeSubDomains; preload"
             )
 
-        # No caching for auth/api routes
-        if request.url.path.startswith("/auth/") or request.url.path.startswith("/api/"):
+        # No caching for auth/api routes, except where a route itself allows it
+        if "cache-control" not in response.headers and request.url.path.startswith(("/auth/", "/api/")):
             # no-transform: compressing an answer would hold it back until it is complete
             response.headers["Cache-Control"] = "no-store, no-cache, no-transform, must-revalidate"
             response.headers["Pragma"] = "no-cache"

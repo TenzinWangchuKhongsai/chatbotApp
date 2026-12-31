@@ -1,7 +1,11 @@
-/** Words that say someone may be thinking of suicide, also in Latin letters.
-    The server looks at every question more closely. This check shows the helpline at once,
-    and even when the server can't be reached. */
-const WORDS = [
+/** What someone may need help with. Empty: nothing of the kind. */
+export type Concern = '' | 'suicide' | 'violence';
+
+/* The server looks at every question more closely. These checks show the helplines at once,
+   and even when the server can't be reached. */
+
+/** Words that say someone may be thinking of suicide, also in Latin letters. */
+const SUICIDE = [
   // English
   'suicid', '(kill|hurt|harm|cut)(t?ing)? (my|him|her|them)sel', 'self.?harm', 'unalive', 'end(ing)? (it all|(my|his|her|their) (own )?li(fe|ves))',
   'take (my|his|her|their) own li(fe|ves)', '(want|wants|wish) to die', 'wanna die', 'wish i (was|were) dead', 'better off dead',
@@ -28,12 +32,30 @@ const WORDS = [
   'خود ?کشی', 'خودڪشي', 'آپگهات', 'مرنا چاہ', 'مر جانا چاہ', 'مرنے کا (دل|جی)', 'جینا نہیں چاہ', 'جینے کا دل نہیں',
 ];
 
+const CLOSE = '(husband|wife|partner|boyfriend|girlfriend|father|mother|dad|mom|mum|papa|brother|uncle|in-?laws?|family|parents|son|teacher)';
+
+/** Words that say someone is being hurt by a person close to them. */
+const VIOLENCE = [
+  `${CLOSE}s? .{0,20}(beat|hit|hurt|abus|slap|kick|threaten|rap|molest|tortur|lock)\\w* (me\\b|(her|him)\\b(?! \\w)|my (mother|mom|mum|sister|brother|kid|child|son|daughter|wife|baby))`,
+  "(i am|i'm|i’m|im) (being )?(beaten|abused|molested|raped|tortured|threatened)", '(forc|mak)(e|es|ing) me (to )?marry', 'forced marriage .{0,20}\\bme\\b',
+  'dowry .{0,30}(beat|hit|threat|tortur|harass)', 'touch(es|ed|ing)? me .{0,20}(private|bad|wrong)',
+  // Hindi and Marathi, also in Latin letters
+  '(पति|ससुराल|सास|पिता|बाप|पापा|भाई|चाचा|घरवाले|नवरा|सासू|वडील).{0,30}(मारता|मारते|मारती|पीटता|पीटते|पीटती|धमकी|धमका|मारहाण)', 'दहेज.{0,30}(मार|पीट|धमक|सता)',
+  'जबर(दस्ती|न).{0,15}(शादी|विवाह)', '(pati|husband|sasural|saas|papa|baap|bhai|chacha|gharwale).{0,30}(maa?rte?a?i?\\b|pee?tt|pitai|dhamki)', 'zabardasti.{0,15}(shaadi|shadi)',
+  // Bengali, Telugu, Tamil, Kannada, Malayalam, Gujarati, Punjabi, Odia, Urdu
+  '(স্বামী|বাবা|শ্বশুর).{0,25}(মারে|মারধর|নির্যাতন)', '(భర్త|నాన్న|అత్త).{0,25}(కొడుతు|కొడతా|హింసి)', '(கணவ|அப்பா|மாமியா).{0,25}(அடிக்கிற|அடிப்ப|கொடுமை)',
+  '(ಗಂಡ|ಅಪ್ಪ|ಅತ್ತೆ).{0,25}(ಹೊಡೆಯು|ಹೊಡೀತ|ಹಿಂಸೆ)', '(ഭർത്താവ്|അച്ഛൻ).{0,25}(തല്ലു|അടിക്കു|ഉപദ്രവ)', '(પતિ|પપ્પા|સાસુ).{0,25}(મારે|મારઝૂડ|ધમક)',
+  '(ਪਤੀ|ਪਿਤਾ|ਸੱਸ).{0,25}(ਮਾਰਦ|ਕੁੱਟਦ|ਧਮਕ)', '(ସ୍ୱାମୀ|ବାପା|ଶାଶୁ).{0,25}(ମାରନ୍ତି|ମାରୁଛ|ନିର୍ଯାତନା)', '(شوہر|باپ|ابو|ساس|سسرال).{0,25}(مارتا|مارتے|مارتی|پیٹتا|دھمک)',
+];
+
 /** The same letters for the same word: without the dots and marks that many people leave out. */
 const simple = (text: string) => text.toLowerCase().normalize('NFD')
   .replace(/[\u0901\u0902\u0981\u0A02\u0A70\u093C\u09BC\u0A3C\u0B3C\u0B01\u064B-\u0652\u200B-\u200D]/g, '');
 
-const PATTERN = new RegExp(WORDS.map(simple).join('|'));
+const pattern = (words: string[]) => new RegExp(words.map(simple).join('|'));
+const IS_SUICIDE = pattern(SUICIDE), IS_VIOLENCE = pattern(VIOLENCE);
 
-export function needsCare(question: string): boolean {
-  return PATTERN.test(simple(question));
+export function concernIn(question: string): Concern {
+  const text = simple(question);
+  return IS_SUICIDE.test(text) ? 'suicide' : IS_VIOLENCE.test(text) ? 'violence' : '';
 }

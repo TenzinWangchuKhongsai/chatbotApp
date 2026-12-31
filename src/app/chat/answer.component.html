@@ -1,15 +1,14 @@
 @if (parts().care) {
-  <aside>
-    <h3>{{ t().careTitle }}</h3>
-    <p>{{ t().careText }}</p>
-    <a class="call" href="tel:14416"><ion-icon name="call-outline" aria-hidden="true" />{{ t().careCall }}</a>
-    <a href="tel:112">{{ t().careDanger }}</a>
-  </aside>
+  <app-care-box [concern]="parts().care" />
+}
+
+@if (answer().hostile && !choosing()) {
+  <p class="hostile">{{ t().hostile }}</p>
 }
 
 <div [lang]="answer().language" [dir]="direction()">
   @if (parts().traditions.length) {
-    <div class="summary" [class.waiting]="writing() && !parts().differ">
+    <div class="summary" [class.waiting]="writing() && !parts().root">
       @if (parts().shared) {
         <section>
           <h3>{{ t().shared }}</h3>
@@ -22,11 +21,17 @@
           <div class="ai-text" [innerHTML]="parts().differ | formatAnswer"></div>
         </section>
       }
+      @if (parts().root) {
+        <section>
+          <h3>{{ t().root }}</h3>
+          <div class="ai-text" [innerHTML]="parts().root | formatAnswer"></div>
+        </section>
+      }
     </div>
 
     <div class="traditions">
       @for (tradition of parts().traditions; track tradition.id) {
-        <details>
+        <details [open]="!!answer().versus?.length">
           <summary>
             <app-symbol [of]="tradition.id" />
             <span class="name">{{ name(tradition.id) }}</span>
@@ -36,7 +41,7 @@
           <div class="inside">
             @if (tradition.passage) {
               <app-verse [perspective]="tradition.id" [passage]="tradition.passage" [translation]="tradition.translation"
-                [language]="answer().language" [writing]="writing()" />
+                [language]="answer().language" [writing]="writing()" [canShare]="canShare()" />
             }
             <div class="ai-text" [innerHTML]="tradition.text | formatAnswer"></div>
             @if (!tradition.passage && tradition.text) {
@@ -52,7 +57,7 @@
     }
     @for (verse of parts().verses; track verse.passage.ref) {
       <app-verse [perspective]="verse.passage.id" [passage]="verse.passage" [translation]="verse.translation"
-        [language]="answer().language" [writing]="writing()" />
+        [language]="answer().language" [writing]="writing()" [canShare]="canShare()" />
     }
   }
   <div class="ai-text" [innerHTML]="parts().text | formatAnswer"></div>
@@ -68,11 +73,39 @@
         <ion-icon [name]="isRead() ? 'stop-outline' : 'volume-high-outline'" aria-hidden="true" />{{ isRead() ? t().stop : t().listen }}
       </button>
     }
-    <button class="action" (click)="copy()"><ion-icon name="copy-outline" aria-hidden="true" />{{ t().copy }}</button>
+    @if (!answer().hostile) {
+      <button class="action" (click)="copy()"><ion-icon name="copy-outline" aria-hidden="true" />{{ t().copy }}</button>
+    }
     <button class="action" (click)="save()" [attr.aria-pressed]="isSaved()">
       <ion-icon [name]="isSaved() ? 'bookmark' : 'bookmark-outline'" aria-hidden="true" />{{ isSaved() ? t().saved : t().save }}
     </button>
-    <button class="action" (click)="send()"><ion-icon name="share-social-outline" aria-hidden="true" />{{ t().share }}</button>
+    <button class="action" (click)="toggle('thoughts')" [attr.aria-expanded]="form() === 'thoughts'">
+      <ion-icon name="create-outline" aria-hidden="true" />{{ t().thoughts }}
+    </button>
+    @if (canShare()) {
+      <button class="action" (click)="send()"><ion-icon name="share-social-outline" aria-hidden="true" />{{ t().share }}</button>
+      @if (parts().traditions.length && answer().language) {
+        <button class="action" (click)="toggle('status')" [attr.aria-expanded]="form() === 'status'">
+          <ion-icon name="image-outline" aria-hidden="true" />{{ t().statusPicture }}
+        </button>
+      }
+    }
     <ng-content />
+    <button class="action" (click)="toggle('report')" [attr.aria-expanded]="form() === 'report'">
+      <ion-icon name="flag-outline" aria-hidden="true" />{{ t().report }}
+    </button>
   </div>
+
+  @switch (form()) {
+    @case ('report') { <app-report [answer]="answer()" (done)="form.set('')" /> }
+    @case ('status') { <app-status-picture [answer]="answer()" [topic]="topic()" (done)="form.set('')" /> }
+  }
+  @if (form() === 'thoughts' || thoughts()) {
+    <div class="thoughts">
+      <label>{{ t().thoughts }}
+        <textarea rows="4" maxlength="5000" dir="auto" [value]="thoughts()" (change)="keepThoughts($any($event.target).value)"></textarea>
+      </label>
+      <p class="note">{{ t().thoughtsHint }}</p>
+    </div>
+  }
 }

@@ -79,6 +79,21 @@ def send_otp_email(to_email: str, otp_code: str):
         raise RuntimeError("Failed to send verification email.")
 
 
+def send_report(report: dict) -> bool:
+    """Send a reader's report to the owner of the app. False if e-mail is not set up."""
+    if not EMAIL_USER or not EMAIL_PASS or EMAIL_USER == "your_gmail@gmail.com" or EMAIL_PASS == "your_gmail_app_password":
+        return False
+    # Plain text, so nothing a stranger wrote can act as HTML
+    msg = MIMEText("\n\n".join(f"{name}:\n{value}" for name, value in report.items() if value), "plain", "utf-8")
+    msg["From"] = formataddr(("Padho Aur Shikho India", EMAIL_USER))
+    msg["To"] = EMAIL_USER
+    msg["Subject"] = f"A reader reports: {report['kind']}"
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+        server.login(EMAIL_USER, EMAIL_PASS)
+        server.sendmail(EMAIL_USER, EMAIL_USER, msg.as_string())
+    return True
+
+
 def _write_dev_otp(email: str, otp_code: str):
     """Write OTP to a local dev file for testing. This file is .gitignored."""
     import json
